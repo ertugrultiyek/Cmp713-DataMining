@@ -1,0 +1,523 @@
+---
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{=html}
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+```
+
+# CMP713 Data Mining
+
+## 2025-2026 Fall - Assigment 1
+
+## Given 03/11/2025, Due 12/11/2025 (excluded)
+
+```{r, echo=F}
+library(knitr)
+student_name = "Ertuğrul Tiyek"
+student_id   = "N23238587"
+grades       = c(3,6,6,10)
+given        = c(0,0,0,0)
+
+head_matter <- data.frame(Name  = c(student_name, ""),
+                          ID    = c(student_id, ""),
+                          Points= c("Max", "Given"),
+                          Task1 = c(grades[1], given[1]),
+                          Task2 = c(grades[2], given[2]),
+                          Task3 = c(grades[3], given[3]),
+                          Task4 = c(grades[4], given[4]),
+                          Total = c(sum(grades), sum(given)))
+kable(head_matter)
+```
+
+In this assignment you will work on the [Dry Bean Dataset](https://archive.ics.uci.edu/ml/datasets/dry+bean+dataset) from the UCI Machine Learning Repository to explore the properties of the dataset, such as identifying the shapes of the distributions of its features.
+
+Do not change anything in this document, other than `student_name` and `student_id` variables in the above chunk, and the Answer sections below. You will submit your Rmd file at the end. Your solution should assume that the raw data is imported from `Dry_Bean_Dataset.xlsx` file in the same folder as your Rmd file.
+
+Your solution should never install new packages! Only the packages we have shown in the course are allowed, and these are already installed on my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+### TASK 1
+
+Import the data from the file into R. Be careful with the extent of the data, do not accidentally trim it. You should be reading 13611 data rows and 16+1 features.
+
+When you import the data, print out the number of rows and number of columns. Also read (literally, with your eyes) the explanations of each feature on the website.
+
+#### Answer
+
+```{r, cache=T}
+# --- Load required packages ---
+library(readxl)
+library(tibble)
+library(dplyr)
+
+# --- Read dataset ---
+drybean <- read_excel("Dry_Bean_Dataset.xlsx")
+
+# --- Convert to tibble (clean printing) ---
+drybean <- as_tibble(drybean)
+
+# --- Check dimensions ---
+cat("Number of rows:", nrow(drybean), "\n")
+cat("Number of columns:", ncol(drybean), "\n")
+```
+
+#### **Summary & Comments**
+
+As I examine the dataset, some of the features are direct measurements, some of them are derived from each other. Some of them are related to the size of the beans, the others indicate shape of them regardless of the size. The most features can be understandable when you look at the label, and explained in the dataset page. Shape Factor features are also derived ones that emphasizes distinctive characteristic of a class. Here are how those factors obtained.
+
+**Shape Factor 1:**
+
+$$
+\text{ShapeFactor1} = \frac{4 \pi \times \text{Area}}{\text{Perimeter}^2}
+$$\
+Measures **circularity**.\
+= 1 for a perfect circle, \< 1 for irregular or elongated shapes.
+
+**Shape Factor 2:**
+
+$$
+\text{ShapeFactor2} = \frac{\text{Area}}{\text{MajorAxisLength} \times \text{MinorAxisLength}}$$\
+Measures **form efficiency**.\
+Higher values mean the shape is well-filled and smooth.
+
+**Shape Factor 3:**
+
+$$
+\text{ShapeFactor3} = \frac{\text{MajorAxisLength}}{\text{MinorAxisLength}}
+$$\
+This is essentially the **Aspect Ratio**, expressing elongation.
+
+**Shape Factor 4:**
+
+$$
+\text{ShapeFactor4} = \frac{\text{Perimeter}}{\text{MajorAxisLength} + \text{MinorAxisLength}}
+$$\
+Indicates **perimeter complexity** relative to bean dimensions.
+
+| **Feature Name** | **Type** | **Measurement Source** | **Category (Conceptual Group)** | **Explanation** |
+|----|----|----|----|----|
+| Area | **Direct measurement** | From the bean’s pixel count | **Size-related** | Total number of pixels inside the bean boundary. |
+| Perimeter | **Direct measurement** | From bean contour | **Size-related** | Total length of the bean boundary in pixels. |
+| MajorAxisLength | **Direct measurement** | From ellipse fit | **Size-related** | Longest diameter of the fitted ellipse. |
+| MinorAxisLength | **Direct measurement** | From ellipse fit | **Size-related** | Shortest diameter of the fitted ellipse. |
+| ConvexArea | **Direct measurement** | From convex hull | **Size-related** | Area of convex hull enclosing the bean. |
+| EquivalentDiameter | **Derived** | Computed from `Area` | **Size-related** | Diameter of a circle with the same area. |
+| Extent | **Derived** | From `Area` and bounding box | **Shape-related** | Ratio of area to bounding box area; measures how well the object fills its box. |
+| Solidity | **Derived** | From `Area` and `ConvexArea` | **Shape-related** | Compactness of the bean; $Area / ConvexArea$. |
+| AspectRation | **Derived** | From `MajorAxisLength` and `MinorAxisLength` | **Shape-related** | Describes elongation (how long or round the bean is). |
+| Eccentricity | **Derived** | From ellipse geometry | **Shape-related** | Ratio describing how stretched the ellipse is. |
+| roundness | **Derived** | From `Area` and `Perimeter` | **Shape-related** | ( \$4 \\times \\text{Area} / (\\pi \\times \\text{MajorAxisLength}\^2) \$); measures circularity. |
+| Compactness | **Derived** | From `Area` and `MajorAxisLength` | **Shape-related** | ( \$\\sqrt{4 \\times \\text{Area} / \\pi} / \\text{MajorAxisLength} \$); measures overall compactness. |
+| ShapeFactor1 | **Derived** | Mathematical function of `Perimeter`and `Area` | **Shape-related** | Combination of size and shape metrics for finer discrimination. |
+| ShapeFactor2 | **Derived** | Mathematical function of `Perimeter`and `Area` | **Shape-related** | Alternative formulation of circularity/irregularity. |
+| ShapeFactor3 | **Derived** | Mathematical function of `Perimeter`and `Area` | **Shape-related** | Inverse of compactness-like property. |
+| ShapeFactor4 | **Derived** | Mathematical function of `Area` and `Perimeter` | **Shape-related** | Weighted combination emphasizing contour smoothness. |
+| Class | **Label (categorical)** | Provided label | **Target variable** | Bean type (Seker, Barbunya, Bombay, Cali, Dermosan, Horoz, Sira). |
+
+### TASK 2
+
+Draw a histogram for each feature of the data (except the target column at the end).
+
+-   Discuss the shapes of the distributions
+-   Do you notice anything weird?
+-   What can be learned about the data from these plots?
+
+#### Answer
+
+```{r, cache=T}
+library(ggplot2)
+
+num_cols <- names(drybean)[sapply(drybean, is.numeric)]
+
+for (col in num_cols) {
+  x <- drybean[[col]]
+  # Freedman–Diaconis rule
+  iqr <- IQR(x, na.rm = TRUE)
+  nb  <- max(10, nclass.FD(x))                        # number of bins
+  bw  <- diff(range(x, na.rm = TRUE)) / nb            # binwidth
+
+  p <- ggplot(drybean, aes_string(x = col)) +
+    geom_histogram(binwidth = bw, boundary = min(x, na.rm = TRUE)) +
+    labs(title = paste("Histogram of", col), x = col, y = "Frequency")
+
+  # Optional: log scale for very skewed, positive features (e.g., Area, ConvexArea)
+  if (all(x > 0, na.rm = TRUE) && (max(x, na.rm = TRUE) / max(min(x, na.rm = TRUE), 1e-9) > 100)) {
+    p <- p + scale_x_log10()
+  }
+  print(p)
+}
+```
+
+A **histogram** is a graphical representation of the distribution of a numerical variable, showing how frequently data values fall within specified ranges. A histogram plays the role of a fundamental exploratory tool that helps visualize the distribution, central tendency, spread, and potential outliers of a variable — allowing analysts to detect patterns, skewness, multimodality, and data quality issues before applying more complex modeling or classification techniques.
+
+In this specific data set, I will explain each graph which represents the histogram of a feature.
+
+**Histogram of Area:**
+
+This histogram appears to be a multimodal graph with 2 or 3 peaks (if we include small hill on right of the graph). This means area plays a distinctive role between different classes. The histogram is right skewed, so the most of the beans tend to be have smaller pixel area in general distribution.
+
+**Histogram of Perimeter:**
+
+Histogram of perimeter is multimodal like histogram of area. Their shape is also similar having three peaks most probably the same reason since area and perimeter is highly related. One thing I realize in this histogram is that it is more spread than the area. This is mostly because the area is in second order relationship with perimeter.
+
+**Histogram of Major Axis Length:**
+
+Histogram of Major Axis Length is similar in shape to those of *Area* and *Perimeter*, showing a right-skewed and slightly multimodal distribution.\
+However, its numeric range is narrower, and it emphasizes **length differences** rather than total size, making it a more direct indicator of bean elongation.
+
+**Histogram of Minor Axis Length:**
+
+Minor Axis length is just like the major axis length, it has the similar distribution with the size parameters. It has three peaks, right skewness and similar frequency range in same peaks. It only gives us the ability to separate them in size, not shape. and since the distributions are very similar, they may not give much information individually.
+
+**Histogram of Aspect Ration:**
+
+Histogram of Aspect Ration appears to be **trimodal**, suggesting the presence of roughly three distinct bean shape groups. The first and second peaks are not separated each other completely, so this means that the specie groups are sharing the same range of aspect ration. Unlike *Area* or *Perimeter*, this feature is **independent of size** and focuses purely on proportional shape differences.
+
+**Histogram of Eccentricity:**
+
+Eccentricity is a very similar parameter with aspect ration. It is basically the measure of shape how different than a perfect circle. as aspect ration increases, it also increases. Histogram of Eccentricity is **left-skewed**, meaning most beans have high eccentricity values and are more elongated in shape. There are fewer beans with low eccentricity, showing that nearly circular beans are rare.
+
+**Histogram of Convex Area:**
+
+Histogram of Convex Area looks almost identical to Area.The peaks and distribution follow the same pattern as *Area*, meaning class separation behavior is also similar. Only small differences appear on the right tail because convex area slightly smooths out the irregular edges of the beans.
+
+**Histogram of Equivalent Diameter:**
+
+Almost the same relation between area and perimeter, equivalent diameter has almost the same relationship. Nothing other than the differences explained in the perimeter.
+
+**Histogram of Extent:**
+
+Extent shows less variation than size features and focuses more on how efficiently the bean occupies space. Histogram of Extent is mostly left-skewed, with most values concentrated near the higher end around 0.8–0.9. This means most beans fill a large portion of their bounding box and have compact shapes.
+
+**Histogram of Solidity:**
+
+Histogram of Solidity is left-skewed with most values close to 1, meaning most beans are compact, unimodal and smooth. The difference between histograms of solidity and extent shows that solidity doesn’t help much in separating classes, while extent can still show some structure and may be more informative. Solidity is about surface smoothness, extent is about proportion and orientation.
+
+**Histogram of Roundness:**
+
+Histogram of roundness is left-skewed, meaning most beans are very round, with only a few having noticeably elongated shapes. The distribution is tight near the upper limit, showing high shape consistency across species. Although roundness alone may not separate classes strongly, it confirms that the general bean shape is compact and smooth.
+
+**Histogram of Compactness:**
+
+The histogram is well spread around three groups and can be really informative about classification.
+
+**Histogram of Shape Factor 1:**
+
+Shape Factor 1's histogram's shape differs from the other features since it magnifies small differences in outline geometry. This feature might help detect beans with more complex or less uniform boundaries.
+
+**Histogram of Shape Factor 2:**
+
+Shape factor 2 has the almost normal distribution except the peak around 0.001. This region strictly represents a specific class.
+
+**Histogram of Shape Factor 3:**
+
+Histogram of Shape Factor 3 is narrow and unimodal, showing that this feature stays consistent for most beans. It represents the ratio between major and minor axis lengths, so it behaves similar to Aspect Ration but in a more scaled form. Because of its small variation, it may not strongly separate the classes, but it confirms the general elongation pattern in the dataset.
+
+**Histogram of Shape Factor 4:**
+
+Histogram of Shape Factor 4 shows a slightly right-skewed and relatively balanced shape. It reflects the perimeter complexity compared to the bean’s axes and shows moderate variation across samples. The distribution indicates that most beans have simple outlines, while a few have more complex or extended perimeters.
+
+#### **Summary & Comments:**
+
+Overall, we have found some identifiers. some features supported each other, some of them were not containing much information individually. Since we have computed histograms all together, the graphics were too spread to be informative. Better we can do is see the histograms for each specie and feature.
+
+### TASK 3
+
+Draw a boxplot for each feature of the data (except the target column at the end).
+
+-   Discuss the shapes of the plots
+-   Do you notice anything weird?
+-   Why do you have so many "outliers"? Discuss potential reasons.
+-   What can be learned about the data from these plots?
+
+#### Answer
+
+```{r, cache=T}
+
+# take all columns except the last, keep only numeric just in case
+feat_cols <- names(drybean)[1:(ncol(drybean) - 1)]
+feat_cols <- feat_cols[sapply(drybean[feat_cols], is.numeric)]
+
+for (col in feat_cols) {
+  y <- drybean[[col]]
+
+  p <- ggplot(drybean, aes(y = .data[[col]])) +
+    geom_boxplot(outlier.alpha = 0.3) +
+    labs(title = paste("Boxplot of", col), x = NULL, y = col)
+
+  print(p)
+}
+```
+
+**Boxplot of Area**
+
+Box plot shows a **wide spread** and many **upper outliers**, proving that bean sizes differ strongly across classes.\
+Larger beans form the upper outliers, confirming that *Area* is a powerful feature for class separation.
+
+**Boxplot of Perimeter**
+
+Pattern mirrors *Area* with **long upper whiskers** and similar outliers.\
+It reinforces that perimeter grows with bean size and again highlights distinct bean groups.
+
+**Boxplot of Major Axis Length**
+
+Distribution is broad with a few **extreme long-axis outliers**.\
+These correspond to elongated large beans, suggesting useful variation among species.
+
+**Boxplot of Minor Axis Length**
+
+Box is tighter and more balanced.\
+Width varies less than length, so this feature captures secondary differences rather than main size contrast.
+
+**Boxplot of Aspect Ration**
+
+Moderate spread with several **upper outliers**, meaning some beans are much more elongated.\
+Elongation differs by class, so this feature helps distinguish species of similar area but different form.
+
+**Boxplot of Eccentricity**
+
+Most data concentrated at the higher end with a few **low outliers**, indicating that most beans are elongated.\
+The small group of nearly round beans may belong to distinct classes, making this a good shape indicator.
+
+**Boxplot of Convex Area**
+
+Box shape nearly identical to *Area* but with slightly fewer outliers.\
+Confirms same information about bean size, only smoother since convex area ignores surface irregularities.
+
+**Boxplot of Equivalent Diameter**
+
+Stable distribution with fewer extreme points than *Area*.\
+Represents overall bean scale and keeps class-level separation while reducing skew.
+
+**Boxplot of Extent**
+
+Box located near high values (≈0.8–0.9) with **a few low outliers**.\
+Lower values mark beans that are long or angled, so extent captures orientation and bounding efficiency.
+
+**Boxplot of Solidity**
+
+Very compact box close to 1 and almost no outliers.\
+All beans are smooth; therefore, this feature adds little discrimination power between classes.
+
+**Boxplot of Roundness**
+
+Most values high with **few low outliers**, meaning beans are generally round.\
+The small set of low-roundness samples points to elongated species.
+
+**Boxplot of Compactness**
+
+Similar to *roundness*, narrow IQR near 1 and minimal outliers.\
+Shows overall uniform compactness, weak standalone separation ability.
+
+**Boxplot of Shape Factor 1**
+
+Box low with **long upper whisker**, implying strong right skew.\
+Marks a few irregular shapes; useful for spotting beans with high perimeter relative to area.
+
+**Boxplot of Shape Factor 2**
+
+Moderate spread and several **upper outliers**.\
+Captures small differences in surface efficiency and may support finer class distinctions.
+
+**Boxplot of Shape Factor 3**
+
+Tight and nearly symmetric box with minimal variation.\
+Confirms consistent elongation ratio; not highly discriminative alone but complements size features.
+
+**Boxplot of Shape Factor 4**
+
+Slightly right-skewed with few high outliers.\
+Indicates mild variation in perimeter complexity, helpful for identifying classes with rougher contours.
+
+#### **Summary & Comments**
+
+The box plots provide a compact visual summary of the distributions that we already observed in the histograms. Since the plots are drawn **without separating the data according to the class feature**, they mainly support the histogram findings rather than showing class-specific information. Box plots are especially helpful for identifying **spread, skewness, and outliers** more clearly than histograms, allowing easier comparison of feature ranges and variability. But as we examined in the histogram part, we can't directly observe the **modality** of the data using box plots. The histograms were more helpful to see the peaks.
+
+The presence of many outliers does not indicate problems in the dataset. It happens because we plotted all beans together — each class has different value ranges for the same feature, which increases the total variation and pushes many points outside the whiskers. These outliers simply represent **different bean groups** rather than noise.
+
+When we later plot box plots **by bean class**, the outliers will fall into their proper ranges, helping visualize class separation and feature importance for classification.
+
+### TASK 4
+
+Draw a boxplot of each feature again, but this time facet the data with respect to the dry bean classes in the target feature (Class).
+
+-   Explain your findings after this new insight into the data
+-   Try to use the plots from Task 2, Task 3 and Task 4 together to come up with some understanding of the data.
+-   What are some useful features to classify dry beans and what are the potentially unnecessary features?
+
+#### Answer
+
+```{r, cache=T}
+# --- Boxplots for each feature, faceted by Class ---
+feat_cols <- names(drybean)[1:(ncol(drybean) - 1)]
+feat_cols <- feat_cols[sapply(drybean[feat_cols], is.numeric)]
+
+for (col in feat_cols) {
+  y <- drybean[[col]]
+
+  p <- ggplot(drybean, aes(x = Class, y = .data[[col]], fill = Class)) +
+    geom_boxplot(outlier.alpha = 0.3, show.legend = FALSE) +
+    facet_wrap(~ Class, scales = "free_x") +
+    labs(title = paste("Boxplot of", col, "by Class"),
+         x = "Bean Class", y = col) +
+    theme(axis.text.x = element_blank(),
+          axis.ticks.x = element_blank())
+
+  # optional: log scale for highly skewed features
+  if (all(y > 0, na.rm = TRUE) &&
+      (max(y, na.rm = TRUE) / max(min(y, na.rm = TRUE), 1e-9) > 100)) {
+    p <- p + scale_y_log10()
+  }
+
+  print(p)
+}
+```
+
+**Area**
+
+When plotted by class, the variation within each group decreased dramatically.\
+Classes such as *Bombay* and *Cali* clearly have larger median areas, while *Sira* and *Horoz* stay much lower. Almost each class's Area range is different.\
+This confirms that **Area** is one of the strongest features for class separation.
+
+**Perimeter**
+
+The per-class boxes show the same ordering as *Area* with much clearer distinction between classes.\
+Overlap is minimal, proving that **Perimeter** consistently reflects bean size differences across classes.
+
+**MajorAxisLength**
+
+The box plots show visibly distinct medians across bean types, with *Bombay* and *Cali* again standing out as the largest.\
+Variation inside each class is reduced, showing that most beans within a class have similar length patterns.
+
+**MinorAxisLength**
+
+Smaller interquartile ranges indicate stable bean widths per class.\
+The ranking of classes by *MinorAxisLength* follows the same pattern as for *Area*, emphasizing consistent size-based grouping.
+
+**AspectRation**
+
+Box plots by class show clear differences between elongated and round bean types.\
+*Horoz* and *Sira* have higher aspect ratios, while *Seker* and *Barbunya* are more compact.\
+This feature effectively separates beans by **shape rather than size**.
+
+**Eccentricity**
+
+Per-class plots display similar trends to *AspectRation* with distinct median levels.\
+Elongated species have higher eccentricity, and variation inside each class is small, reinforcing it as a strong **shape descriptor**.
+
+**ConvexArea**
+
+Variation shrinks significantly after separating by class.\
+The overall order mirrors *Area*, proving convex area conveys nearly the same size information but with smoother outlines.
+
+**EquivalentDiameter**
+
+The classes form distinct, non-overlapping boxes, showing **clear separation** by size.\
+This feature behaves as a stable, scaled version of *Area* and supports accurate size-based classification.
+
+**Extent**
+
+Per-class plots reveal small but meaningful differences.\
+Some classes like *Bombay* have lower extent (more elongated shapes), while compact beans like *Seker* show higher extent values.\
+This demonstrates extent’s role in distinguishing **filling efficiency** of different shapes.
+
+**Solidity**
+
+All classes cluster tightly near 1.0 with minimal spread.\
+Since solidity barely varies, it provides little class discrimination and only confirms the general smoothness of all beans.
+
+**roundness**
+
+Rounder species such as *Seker* have higher medians, while elongated ones (*Sira*, *Horoz*) lie lower.\
+Box separation is visible but moderate, meaning this feature supports classification in combination with others.
+
+**Compactness**
+
+All classes appear close to each other with narrow boxes.\
+Small differences exist, but it behaves similarly to *roundness*, showing limited but consistent contribution to shape-based classification.
+
+**ShapeFactor1**
+
+Some classes show higher median and larger spread, revealing that *ShapeFactor1* detects outline irregularities.\
+It highlights small surface variations that other geometric features might miss.
+
+**ShapeFactor2**
+
+Class-conditioned plots show slightly more overlap, but certain groups still differ in median values.\
+This suggests moderate discriminative power, mainly complementing other shape factors.
+
+**ShapeFactor3**
+
+All classes have very tight and nearly equal boxes.\
+Variation is minimal, so *ShapeFactor3* confirms the general elongation pattern but adds little new separation information.
+
+**ShapeFactor4**
+
+Slight differences between classes can be seen, with elongated beans showing higher values.\
+It provides mild improvement for capturing **perimeter-to-axis complexity** across classes.
+
+#### **Summary & Comments**
+
+Class-conditioned box plots show that separating the data by bean type **reduces variation**, **minimizes outliers**, and **reveals clear inter-class differences**.\
+Features like *Area*, *Perimeter*, *MajorAxisLength*, *MinorAxisLength*, and *EquivalentDiameter* show strong and consistent class separation, confirming them as primary predictors.\
+Shape-based metrics such as *AspectRation* and *Eccentricity* further refine classification among similarly sized beans, while others like *Solidity* or *Compactness* remain stable and less discriminative.
+
+Class overlaps in the faceted box plots confirm that **no single feature** can perfectly distinguish all classes, but combining **size-based** and **shape-based** descriptors will achieve strong classification performance. Features like *Area*, *Perimeter*, *AspectRation*, and *Eccentricity* together form the most effective combination for separating overlapping bean classes.
+
+I have derived a pattern exploring the facets intuitively.
+
+-   Overlaps mainly occur in **size-related features** (Area, Perimeter, ConvexArea, EquivalentDiameter), because bean sizes are continuous and some species fall between neighboring ranges.
+
+-   **Shape-based features** (AspectRation, Eccentricity, Extent) provide **finer separation**, especially among similarly sized beans.
+
+-   **ShapeFactor1**, **ShapeFactor2**, and **ShapeFactor4** capture small contour irregularities and are useful secondary separators when size and aspect overlap.
+
+-   **Solidity**, **Compactness**, and **ShapeFactor3** show nearly identical boxes across all classes and thus have **low discriminative value**.
+
+Here are the some overlapping classes according to features and how we distinguish them:\
+
+| Overlapping Classes | Observation in Box Plots | Features That Can Help Separate Them |
+|----|----|----|
+| **Seker – Barbunya** | Their *Area*, *Perimeter*, and *EquivalentDiameter*boxes partially overlap since both are medium-sized beans. | Use **AspectRation**, **Eccentricity**, and **Extent**, because *Barbunya* is more elongated and *Seker*slightly rounder. |
+| **Sira – Horoz** | Both show similar medians and spreads in *Area*and *Perimeter*; they are among the smaller classes. | **AspectRation**, **Eccentricity**, and **ShapeFactor4** are more distinctive—*Horoz* tends to be longer, *Sira*more compact. |
+| **Cali – Bombay** | These two large-sized classes overlap strongly in *Area* and *ConvexArea*. | **Extent** and **Eccentricity** help; *Bombay* beans are broader while *Cali* are longer and less space-efficient. |
+| **Dermason – Barbunya** | Overlap occurs in *Area* and *MinorAxisLength*, both representing medium widths. | **AspectRation** and **ShapeFactor1–2** help separate them, since *Dermason* is more circular and smoother. |
+| **Seker – Dermason** | Slight overlap in *Extent* and *Compactness*; both moderately round. | **Eccentricity** and **AspectRation** provide better shape contrast. |
+| **Horoz – Seker – Sira (partial overlap)** | They share ranges in *Compactness* and *Solidity*because all have smooth contours. | **Area**, **Perimeter**, and **AspectRation** can still distinguish them through size and elongation differences. |

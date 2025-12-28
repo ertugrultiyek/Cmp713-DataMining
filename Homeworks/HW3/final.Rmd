@@ -1,0 +1,541 @@
+---
+output:
+  html_document: default
+---
+
+```{=html}
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+```
+
+# CMP713 Data Mining
+
+## 2025-2026 Fall - Final Assignment
+
+## Given 22/12/2025, Due 31/12/2025 (excluded)
+
+```{r, echo=F}
+library(knitr)
+student_name = "Ertuğrul Tiyek"
+student_id   = "N23238587"
+grades       = c(10,10,20)
+given        = c(0,0,0)
+
+head_matter <- data.frame(Name  = c(student_name, ""),
+                          ID    = c(student_id, ""),
+                          Points= c("Max", "Given"),
+                          Task1 = c(grades[1], given[1]),
+                          Task2 = c(grades[2], given[2]),
+                          Task3 = c(grades[3], given[3]),
+                          Total = c(sum(grades), sum(given)))
+kable(head_matter)
+```
+
+In this assignment you will work on a synthetic dataset about criminal events recorded in a fictional town. In this dataset you will find a row for each crime scene, reporting the following information:
+
+-   `x` : the x-coordinate of the crime scene
+-   `y` : the y-coordinate of the crime scene
+-   `crime_date` : the date the event was recorded
+-   `crime_type` : the type of the crime, one of "shooting", "robbery" or "assault"
+-   `subtype` : the sub-type of the event, depends on the type of the event.
+    -   shooting : may have a sub-type of "injury" or "death"
+    -   robbery : always have "worth" depicting the amount of money robbed
+    -   assault : may be of "verbal" or "physical"
+-   `value` : a number associated with the subtype. For a shooting it is the number of people injured or killed, for a robbery it is the amount of stolen money, and for assault it is the amount of people involved.
+-   `criminal_level` : a number associated to the seriousness of this crime event. Higher the number, more critical the event.
+
+Do not change anything in this document, other than `student_name` and `student_id` variables in the above chunk, and the Answer sections below. In this assignment, you will submit your Rmd file at the end. Your solution should assume that the raw data is imported from [`crime_dataset.csv`](crime_dataset.csv) file in the same folder as your Rmd file.
+
+Your solution should never install new packages! Only the packages we have shown in the course are allowed, and these are already installed on my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+### TASK 1
+
+Analyze the relation between location and crime amount. Can you develop a model to determine *crime hubs* where crime seems to be concentrated around? How many hubs appear to exist? Draw a plot where you show each crime event as a dot and each crime hub as a circle (check `ggforce`). You should compute the centers and the radii of the circles such that they have minimum intersection but have maximum point coverage (no need to be optimal, just do your best and properly justify your choice). Note that these circles may overlap or some points may belong to more than one circle or no circles at all. Each point still belongs to exactly one hub, but the circles corresponding to the hubs may fail to perfectly depict this. Your job is to make sure the circles look as good as possible.
+
+In this question's answer you can use the package `ggforce`, although it was not covered in class.
+
+#### Answer
+
+```{r, cache=FALSE, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(cluster)
+library(ggforce)
+library(lubridate)
+
+# ----------------------------
+# 1) Load data (ignore criminal_level for hubs)
+# ----------------------------
+crime <- read_csv("crime_dataset.csv", show_col_types = FALSE)
+
+XY <- crime %>% select(x, y)
+XY_scaled <- scale(XY)  # helps k-means when ranges differ (safe even if similar)
+
+# ----------------------------
+# 2) Choose K automatically with silhouette (you can cap max hubs)
+# ----------------------------
+set.seed(42)
+
+max_k <- 10   # <- you can change this (e.g., 8, 12). This is your "maximum hubs".
+k_candidates <- 2:max_k
+
+sil_scores <- map_dbl(k_candidates, function(k){
+  km <- kmeans(XY_scaled, centers = k, nstart = 30)
+  ss <- silhouette(km$cluster, dist(XY_scaled))
+  mean(ss[, "sil_width"])
+})
+
+best_k <- k_candidates[which.max(sil_scores)]
+best_sil <- max(sil_scores)
+
+km_final <- kmeans(XY_scaled, centers = best_k, nstart = 50)
+
+crime <- crime %>%
+  mutate(hub = factor(km_final$cluster))
+
+# ----------------------------
+# 3) Circle representation optimization (centers + radii)
+#    - clusters stay FIXED
+#    - circles optimized to: high coverage, high density, low overlap
+# ----------------------------
+
+# Helper: circle-circle intersection area
+circle_intersection_area <- function(r1, r2, d){
+  # no overlap
+  if (d >= r1 + r2) return(0)
+  # one inside another
+  if (d <= abs(r1 - r2)) return(pi * min(r1, r2)^2)
+
+  # partial overlap
+  a1 <- r1^2 * acos((d^2 + r1^2 - r2^2) / (2 * d * r1))
+  a2 <- r2^2 * acos((d^2 + r2^2 - r1^2) / (2 * d * r2))
+  a3 <- 0.5 * sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2))
+  a1 + a2 - a3
+}
+
+hubs <- levels(crime$hub)
+K <- length(hubs)
+
+# Initial centers = mean of each cluster (in original x,y space)
+init_centers <- crime %>%
+  group_by(hub) %>%
+  summarise(cx = mean(x), cy = mean(y), .groups="drop")
+
+# Initial radii = 80th percentile distance to center (per hub)
+init_radii <- crime %>%
+  left_join(init_centers, by="hub") %>%
+  mutate(d = sqrt((x - cx)^2 + (y - cy)^2)) %>%
+  group_by(hub) %>%
+  summarise(r = as.numeric(quantile(d, 0.80)), .groups="drop")
+
+# Bounds for each center: keep it near its cluster (quantile box with margin)
+bounds_df <- crime %>%
+  group_by(hub) %>%
+  summarise(
+    xmin = quantile(x, 0.05), xmax = quantile(x, 0.95),
+    ymin = quantile(y, 0.05), ymax = quantile(y, 0.95),
+    .groups="drop"
+  ) %>%
+  mutate(
+    xpad = 0.10 * (xmax - xmin + 1e-6),
+    ypad = 0.10 * (ymax - ymin + 1e-6),
+    xmin = xmin - xpad, xmax = xmax + xpad,
+    ymin = ymin - ypad, ymax = ymax + ypad
+  )
+
+# Global radius bounds (in original x,y units)
+# r_min small but non-zero; r_max prevents "one giant hub circle"
+all_rng <- max(diff(range(crime$x)), diff(range(crime$y)))
+r_min <- 0.05
+r_max <- 0.35 * all_rng   # <- tighten/loosen if circles too big/small
+
+# Pack parameters: (cx1..cxK, cy1..cyK, log_r1..log_rK)
+p0 <- c(init_centers$cx, init_centers$cy, log(pmin(pmax(init_radii$r, r_min), r_max)))
+
+# Build lower/upper bounds
+lower <- c(bounds_df$xmin, bounds_df$ymin, rep(log(r_min), K))
+upper <- c(bounds_df$xmax, bounds_df$ymax, rep(log(r_max), K))
+
+# Objective weights (tune if you want)
+w_coverage  <- 0.4   # less “grab points at any cost”
+w_uncovered <- 0.1   # don't force near-full coverage
+w_overlap   <- 6.0   # punish overlap harder
+w_radius    <- 0.6   # strong size penalty
+w_density     <- 0.3   # reward density (points per area)
+
+# Objective function (minimize)
+objective_fn <- function(p){
+  cx <- p[1:K]
+  cy <- p[(K+1):(2*K)]
+  r  <- exp(p[(2*K+1):(3*K)])
+
+  # Coverage + density + uncovered penalty per hub
+  score <- 0
+
+  for (i in seq_len(K)) {
+    hub_i <- hubs[i]
+    pts <- crime %>% filter(hub == hub_i) %>% select(x, y)
+
+    d <- sqrt((pts$x - cx[i])^2 + (pts$y - cy[i])^2)
+    inside <- (d <= r[i])
+
+    covered <- sum(inside)
+    uncovered <- sum(!inside)
+
+    area <- pi * r[i]^2
+    density <- covered / (area + 1e-9)
+
+    score <- score +
+      (-w_coverage * covered) +
+      (-w_density  * density) +
+      ( w_uncovered * uncovered) +
+      ( w_radius * r[i])
+  }
+
+  # Overlap penalty (pairwise)
+  for (i in 1:(K-1)) {
+    for (j in (i+1):K) {
+      dcc <- sqrt((cx[i]-cx[j])^2 + (cy[i]-cy[j])^2)
+      ovA <- circle_intersection_area(r[i], r[j], dcc)
+      score <- score + w_overlap * ovA
+    }
+  }
+
+  score
+}
+
+set.seed(42)
+opt <- optim(
+  par = p0,
+  fn = objective_fn,
+  method = "L-BFGS-B",
+  lower = lower,
+  upper = upper,
+  control = list(maxit = 300)
+)
+
+# Extract optimized circles
+p_opt <- opt$par
+cx_opt <- p_opt[1:K]
+cy_opt <- p_opt[(K+1):(2*K)]
+r_opt  <- exp(p_opt[(2*K+1):(3*K)])
+
+circles <- tibble(
+  hub = factor(hubs, levels = hubs),
+  cx = cx_opt,
+  cy = cy_opt,
+  r  = r_opt
+)
+
+# ----------------------------
+# 4) Visualize (points + optimized hub circles)
+# ----------------------------
+p1 <- ggplot(crime, aes(x=x, y=y, color=hub)) +
+  geom_point(alpha=0.55, size=1.4) +
+  ggforce::geom_circle(
+    data = circles,
+    aes(x0 = cx, y0 = cy, r = r, color = hub),
+    inherit.aes = FALSE,
+    linewidth = 1.0,
+    alpha = 0.9
+  ) +
+  geom_point(
+    data = circles,
+    aes(x = cx, y = cy, color = hub),
+    inherit.aes = FALSE,
+    size = 3
+  ) +
+  coord_equal() +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom") +
+  labs(
+    title = paste0("Task 1: Crime Hubs (k-means + silhouette, K = ", best_k,
+                   ", avg silhouette = ", round(best_sil, 3), ")"),
+    subtitle = "Circles are optimized for higher coverage & density with low overlap (cluster assignment fixed)",
+    x = "x-coordinate", y = "y-coordinate", color = "Hub"
+  )
+
+print(p1)
+
+# Optional: show silhouette curve (nice for report)
+sil_df <- tibble(k = k_candidates, silhouette = sil_scores)
+p2 <- ggplot(sil_df, aes(k, silhouette)) +
+  geom_line() + geom_point() +
+  theme_minimal(base_size = 12) +
+  labs(title="Silhouette vs K", x="Number of hubs (K)", y="Average silhouette")
+print(p2)
+
+# circles table (optional for report)
+circles
+```
+### TASK 2
+
+Analyze the relation between the month of the crime and the criminal level of the events. Is there a significant relation? Explain and justify.
+
+#### Answer
+
+```{r, cache=F}
+
+crime <- crime %>%
+  mutate(
+    crime_date = as.Date(crime_date),
+    month = floor_date(crime_date, unit = "month")
+  ) %>%
+  filter(!is.na(month), !is.na(criminal_level))
+
+# For prettier x-axis labels (optional)
+crime <- crime %>%
+  mutate(month_lbl = format(month, "%Y-%m"))
+
+# -----------------------
+# Part A — Criminal level over months (NO hubs)
+# -----------------------
+monthly_level <- crime %>%
+  group_by(month) %>%
+  summarise(
+    n_crimes = n(),
+    mean_level = mean(criminal_level),
+    median_level = median(criminal_level),
+    sd_level = sd(criminal_level),
+    p75_level = quantile(criminal_level, 0.75),
+    .groups = "drop"
+  ) %>%
+  arrange(month)
+
+# Line plot: mean criminal level over months
+ggplot(monthly_level, aes(x = month, y = mean_level)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Criminal Level Over Months (Mean)",
+    x = "Month",
+    y = "Mean criminal_level"
+  ) +
+  theme_minimal()
+
+# Boxplot: distribution of criminal_level per month
+ggplot(crime, aes(x = month_lbl, y = criminal_level)) +
+  geom_boxplot(outlier_alpha = 0.25) +
+  labs(
+    title = "Criminal Level Distribution Over Months",
+    x = "Month",
+    y = "criminal_level"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+# -----------------------
+# Part B — Compound metric: crime amount × criminal level
+# Recommendation: use total_severity = sum(criminal_level) per month
+# (equivalent to n_crimes * mean_level)
+# -----------------------
+monthly_severity <- crime %>%
+  group_by(month) %>%
+  summarise(
+    n_crimes = n(),
+    total_severity = sum(criminal_level),       # amount × level
+    mean_level = mean(criminal_level),
+    .groups = "drop"
+  ) %>%
+  arrange(month)
+
+# Plot: total severity over months
+ggplot(monthly_severity, aes(x = month, y = total_severity)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Monthly Total Crime Severity (sum of criminal_level)",
+    x = "Month",
+    y = "Total severity"
+  ) +
+  theme_minimal()
+
+# (Optional) show both count and severity together (scaled)
+monthly_severity_long <- monthly_severity %>%
+  mutate(month_lbl = format(month, "%Y-%m")) %>%
+  pivot_longer(cols = c(n_crimes, total_severity), names_to = "metric", values_to = "value")
+
+ggplot(monthly_severity_long, aes(x = month, y = value, group = metric)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ metric, scales = "free_y", ncol = 1) +
+  labs(
+    title = "Monthly Crime Amount vs Total Severity",
+    x = "Month",
+    y = NULL
+  ) +
+  theme_minimal()
+
+# -----------------------
+# Part C — Monthly boxplots by hubs (facets)
+# This requires 'hub' labels in crime (from Task 1).
+# If you already created crime$hub in Task 1, SKIP the next block.
+# -----------------------
+
+if (!("hub" %in% names(crime))) {
+  # If needed: rerun your Task 1 clustering quickly (k-means + silhouette)
+  # (Keep max_k same as Task 1 for consistency)
+  library(cluster)
+
+  XY <- crime %>% select(x, y)
+  XY_scaled <- scale(XY)
+
+  set.seed(42)
+  max_k <- 10
+  k_candidates <- 2:max_k
+
+  sil_scores <- map_dbl(k_candidates, function(k){
+    km <- kmeans(XY_scaled, centers = k, nstart = 30)
+    ss <- silhouette(km$cluster, dist(XY_scaled))
+    mean(ss[, "sil_width"])
+  })
+
+  best_k <- k_candidates[which.max(sil_scores)]
+  km_final <- kmeans(XY_scaled, centers = best_k, nstart = 50)
+
+  crime <- crime %>% mutate(hub = factor(km_final$cluster))
+}
+
+# Boxplot criminal_level by month, faceted by hub
+ggplot(crime, aes(x = month_lbl, y = criminal_level, color = hub)) +
+  geom_boxplot(outlier_alpha = 0.20) +
+  facet_wrap(~ hub, ncol = 3) +
+  labs(
+    title = "Monthly Criminal Level Distributions by Hub",
+    x = "Month",
+    y = "criminal_level"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        legend.position = "none")
+
+# Hub-month total severity heatmap (nice “overview” plot)
+hub_month_severity <- crime %>%
+  group_by(hub, month_lbl) %>%
+  summarise(
+    n_crimes = n(),
+    total_severity = sum(criminal_level),
+    mean_level = mean(criminal_level),
+    .groups = "drop"
+  )
+
+ggplot(hub_month_severity, aes(x = month_lbl, y = hub, fill = total_severity)) +
+  geom_tile() +
+  labs(
+    title = "Hub × Month Heatmap of Total Severity",
+    x = "Month",
+    y = "Hub",
+    fill = "Total severity"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### TASK 3
+
+In this task you have to combine your knowledge from Task 1 and Task 2. You are the chief of the police force. You have to plan your task force and for this you must make a requirement analysis.
+
+-   First create a distribution of crime with respect to time and the hubs you have earlier determined. You must know how many shootings, robberies and assaults have occured in each hub in each month. Properly visualize this information.
+
+-   Each assault is worth 2 mandays. Each robbery is worth 5 mandays. Each shooting is worth 9 mandays of work. A *manday* is what one police officer can handle in one day. Compute the maximum officer requirement for each hub, such that each event is properly handled in each month, no event is left unsolved and no extra police officer is used (with respect to the busiest month). Note that 1 officer is worth 30 manday each month. You can assume all crime happens on day 1 of each month.
+
+#### Answer
+
+```{r, cache=F}
+# Monthly crime counts per hub and type
+monthly_counts <- crime %>%
+  count(hub, month, crime_type, name = "n_crimes")
+
+# Monthly crime distribution (stacked bars, faceted by hub)
+ggplot(monthly_counts, aes(x = month, y = n_crimes, fill = crime_type)) +
+  geom_col() +
+  facet_wrap(~ hub, scales = "free_y") +
+  labs(
+    title = "Task 3: Monthly Crime Distribution per Hub",
+    x = "Month",
+    y = "Number of Crimes",
+    fill = "Crime Type"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+# Adjust manday values only if your task text says otherwise
+workload_weights <- c(
+  assault  = 2,
+  robbery  = 5,
+  shooting = 9   
+)
+
+monthly_workload <- monthly_counts %>%
+  mutate(mandays = n_crimes * workload_weights[as.character(crime_type)]) %>%
+  group_by(hub, month) %>%
+  summarise(
+    total_crimes = sum(n_crimes),
+    total_mandays = sum(mandays),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    required_officers_peak = ceiling(total_mandays / 30)
+  )
+
+# Officer requirement over months (per hub)
+ggplot(monthly_workload,
+       aes(x = month, y = required_officers_peak, group = hub)) +
+  geom_line() +
+  geom_point(size = 1.4) +
+  facet_wrap(~ hub, scales = "free_y") +
+  labs(
+    title = "Task 3: Peak Officer Requirement per Hub",
+    x = "Month",
+    y = "Officers Required (Peak)"
+  ) +
+  theme_minimal()
+
+# Yearly workload summary (this is the planning part)
+yearly_summary <- monthly_workload %>%
+  mutate(year = year(month)) %>%
+  group_by(hub, year) %>%
+  summarise(
+    annual_crimes = sum(total_crimes),
+    annual_mandays = sum(total_mandays),
+    peak_monthly_officers = max(required_officers_peak),
+    avg_monthly_officers = mean(required_officers_peak),
+    .groups = "drop"
+  ) %>%
+  arrange(year, hub)
+
+yearly_summary
+```

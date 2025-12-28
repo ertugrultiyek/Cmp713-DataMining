@@ -1,0 +1,232 @@
+---
+output:
+  html_document: default
+  pdf_document: default
+---
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+
+# CMP713 Data Mining
+## 2025-2026 Fall - Assigment 1
+## Given 03/11/2025, Due 12/11/2025 (excluded)
+
+
+
+```{r, echo=F}
+library(knitr)
+student_name = "Aleyna Aysen Sahin"
+student_id   = "N24120117"
+grades       = c(3,6,6,10)
+given        = c(0,0,0,0)
+
+head_matter <- data.frame(Name  = c(student_name, ""),
+                          ID    = c(student_id, ""),
+                          Points= c("Max", "Given"),
+                          Task1 = c(grades[1], given[1]),
+                          Task2 = c(grades[2], given[2]),
+                          Task3 = c(grades[3], given[3]),
+                          Task4 = c(grades[4], given[4]),
+                          Total = c(sum(grades), sum(given)))
+kable(head_matter)
+```
+
+In this assignment you will work on the [Dry Bean Dataset](https://archive.ics.uci.edu/ml/datasets/dry+bean+dataset) from the UCI Machine Learning Repository to explore the properties of the dataset, such as identifying the shapes of the distributions of its features. 
+
+Do not change anything in this document, other than `student_name` and `student_id` variables in the above chunk, and the Answer sections below. You will submit your Rmd file at the end. Your solution should assume that the raw data is imported from `Dry_Bean_Dataset.xlsx` file in the same folder as your Rmd file. 
+
+Your solution should never install new packages! Only the packages we have shown in the course are allowed, and these are already installed on my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+
+
+### TASK 1
+Import the data from the file into R. Be careful with the extent of the data, do not accidentally trim it. 
+You should be reading 13611 data rows and 16+1 features. 
+
+When you import the data, print out the number of rows and number of columns.
+Also read (literally, with your eyes) the explanations of each feature on the website.
+
+#### Answer
+```{r, cache=T}
+library(readxl)
+dataset <- read_excel("Dry_Bean_Dataset.xlsx", .name_repair = "minimal")
+dim(dataset) 
+rows <- nrow(dataset)
+columns <- ncol(dataset)
+cat("Number of rows:", rows, "\n")
+cat("Number of columns:", columns, "\n")
+
+```
+
+
+
+
+### TASK 2
+Draw a histogram for each feature of the data (except the target column at the end). 
+
+  - Discuss the shapes of the distributions
+  - Do you notice anything weird?
+  - What can be learned about the data from these plots?
+  
+#### Answer
+```{r, cache=T}
+features <- dataset[, -ncol(dataset)]
+
+library(tidyr)
+datasetLong <- pivot_longer(features,
+                        cols = everything(),
+                        names_to = "Feature",
+                        values_to = "Value")
+
+library(ggplot2)
+ggplot(datasetLong, aes(x = Value)) +
+  geom_histogram(fill = "pink", color = "purple", bins = 30) +
+  facet_wrap(~ Feature, scales = "free") +
+  labs(title = "Histograms of All 16 Features",
+       x = "Value",
+       y = "Frequency")
+
+```
+
+*Discuss the shapes of the distributions:*
+
+Features based on area, perimeter, and axis lengths are skewed to the right.It says that few beans are big, but most of them are small or medium. AspectRation, Eccentricity, Roundness features are almost symmetric or slightly skewed.  We may say bean shapes are consistent. 
+
+*Do you notice anything weird?*
+
+Features like Area, Perimeter, MajorAxisLength, and MinorAxisLength are right-skewed, with long tails. It's okay because we have biological features. Also, some of the tails are too long. We may say a few beans are quite larger than the others. But it may be a measurement error. Or they can be outliers. 
+
+*What can be learned about the data from these plots?*
+
+Several bean types or variations measured on not a homogenous kind of data as we expected from the biological dataset.
+Some histograms have values in the thousands, while others in between 0 and 1. So we should make normalization before modeling.
+Some of the variables like Extent, Solidity, or Eccentricity show two or more distinct peaks. We may say that it shows that there are different classes.
+
+
+### TASK 3
+Draw a boxplot for each feature of the data (except the target column at the end). 
+
+  - Discuss the shapes of the plots
+  - Do you notice anything weird?
+  - Why do you have so many "outliers"? Discuss potential reasons. 
+  - What can be learned about the data from these plots?
+
+#### Answer
+
+```{r, cache=T}
+ggplot(datasetLong, aes(y = Value)) +
+  geom_boxplot(fill = "pink", color = "purple") +
+  facet_wrap(~ Feature, scales = "free") +
+  labs(title = "Boxplots of All 16 Features",
+       y = "Value",
+       x = "")
+
+```
+
+*Discuss the shapes of the plots:*
+
+The dataset has very diverse distributions, some features are closely grouped, while others are change in big numerical ranges. 
+Area, Perimeter, MajorAxisLength, MinorAxisLength, EquivDiameter have numerous outliers above the box. It says that distributions are right skewed. 
+Many boxplots have a lot of points that are outside the whiskers like size-related ones: Area, Perimeter, MajorAxisLength. These outliers may not be errors; they may shows different kind of beans.
+
+*Do you notice anything weird?*
+
+Some of the boxplots span 0–1, while others span 0–10,000, but they are not on similar y-axes. That's weird for modelling, but it's not wrong.
+Features like Solidity, Extent and Roundness have extremely thin boxes.This might show most beans have almost identical values for those features.
+
+*Why do you have so many “outliers”? Discuss potential Reasons:*
+
+Many size-related features like Area, Perimeter, MajorAxisLength are right-skewed. It says that there’s a long tail of large values.
+Big or small values in size-based features might be measurement outliers.
+Also maybe some measurements have been made with rounding.
+
+*What can be learned about the data from these plots?*
+
+Beans vary more in scale than in shape.
+Outliers correspond to distinct bean classes and carry important class information.
+The dataset mixes features which are measured in different scales.
+
+
+### TASK 4
+Draw a boxplot of each feature again, but this time facet the data with respect to the dry bean classes in the target feature (Class). 
+
+  - Explain your findings after this new insight into the data
+  - Try to use the plots from Task 2, Task 3 and Task 4 together to come up with some understanding of the data.
+  - What are some useful features to classify dry beans and what are the potentially unnecessary features?
+  
+#### Answer
+
+```{r, cache=T}
+targetFeature <- names(dataset)[ncol(dataset)]
+datasetTarget <- dataset %>%
+  pivot_longer(
+    cols = -all_of(targetFeature),
+    names_to = "Feature",
+    values_to = "Value"
+  )
+
+ggplot(datasetTarget, aes(x = .data[[targetFeature]], y = Value)) +
+geom_boxplot(outlier.size = 0.8, outlier.alpha = 0.5,color = "purple") +
+  facet_wrap(~ Feature, scales = "free") + 
+  labs(
+    title = "Boxplots of All 16 Features According to Bean Class",
+    x = "Class",
+    y = "Value"
+  ) + theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 7),
+    strip.text = element_text(size = 8)
+  )
+
+
+```
+
+*Explain your findings after this new insight into the data:*
+
+Every bean class has its own characteristic size range. 
+Certain types of beans have small compact boxes, which means those beans are quite uniform in that feature.
+
+*Try to use the plots from Task 2, Task 3 and Task 4 together to come up with some understanding of the data:*
+
+The Dry Bean dataset is not a single homogeneous cloud of data points, as all three questions show.
+The most useful characteristics for classification are the general size differences according to bean kinds.
+The outliers aren’t mistakes; they’re simply members of other bean kinds.
+
+*What are some useful features to classify dry beans and what are the potentially unnecessary features?*
+
+Solidity and extent show little variability across classes in the boxplots, so these features provide little classification power.
+Area, Perimeter, MajorAxisLength, MinorAxisLength, AspectRation, Eccentricity, Roundness show clear class separability and meaningful variation.
+

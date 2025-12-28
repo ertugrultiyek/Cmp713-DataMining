@@ -1,0 +1,523 @@
+---
+title: "CMP713 Data Mining"
+subtitle: "2025-2026 Fall - Assignment II"
+output:
+  pdf_document: default
+  html_document: default
+---
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+
+#### Given 01/12/2025, Due 10/12/2025 (excluded)
+
+
+
+```{r, echo=F}
+library(knitr)
+rm(list = ls())
+student_name = "Ertuğrul Tiyek"
+student_id   = "N23238587"
+grades       = c(15,10,10)
+given        = c(0,0,0)
+
+head_matter <- data.frame(Name  = c(student_name, ""),
+                          ID    = c(student_id, ""),
+                          Points= c("Max", "Given"),
+                          Task1 = c(grades[1], given[1]),
+                          Task2 = c(grades[2], given[2]),
+                          Task3 = c(grades[3], given[3]),
+                          Total = c(sum(grades), sum(given)))
+kable(head_matter)
+```
+
+In this assignment you will work on a synthetic dataset related to the fictional *Zoomba* fruit. Note 
+that the zoomba fruit is completely fictional and does not exist in reality. 
+
+Do not change anything in this document, other than `student_name` and `student_id` variables in the above chunk, and the Answer sections below. In this assignment, you will submit your RMD file at the end. Your solution should assume that the raw data is imported from [`zoomba_train.csv`](zoomba_train.csv) file in the same folder as your Rmd file. 
+
+Your solution should never install new packages! Only the packages we have shown in the course are allowed, and these are already installed on my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+
+
+### TASK 1
+
+Import the data into R. Employ a brief exploratory data analysis to understand and preprocess the 
+data. Draw plots when necessary but don't overdo it! 
+
+You are expected to 
+
+- Understand feature distributions
+- Handle NAs (if any)
+- Deal with anomalies (if any)
+
+#### Answer
+
+###### Loading Data and Libraries
+```{r, warning=F, message=F, cache=F}
+library(readr)
+library(dplyr)
+library(tibble)
+library(tidyr)
+library(ggplot2)
+
+# -----------------------------
+# 1. LOAD DATA
+# -----------------------------
+# "???" marks unknown sweetness_level and possibly others → treat as NA
+zoomba <- read_csv(
+  "zoomba_train.csv",
+  na = "???"
+)
+```
+
+###### Feature Distribution
+Summarize dataset and see the feature distribution.
+```{r, cache=F}
+# -----------------------------
+# 2. FEATURE DISTRIBUTIONS
+# -----------------------------
+# Numeric + categorical summaries
+summary(zoomba)
+```
+
+###### NA Handling
+NAs in the data
+```{r, cache=F}
+# -----------------------------
+# 3. NA ANALYSIS (COLUMN LEVEL)
+# -----------------------------
+# Count NA values in each column
+na_per_column <- sapply(zoomba, function(col) sum(is.na(col)))
+na_per_column
+```
+As you can see only sweatness_level attribute has NA values. But more than 25% of the sweatness level is NA. we need to handle those. Since the second task is price prediction, we need to see the correlation between price and the other features.
+
+Let's see the correlation between the sweatness_level and the other features.
+```{r, cache=F}
+# Select numeric features except sweetness_level
+numeric_features <- zoomba %>% 
+  select(where(is.numeric)) %>% 
+  select(-sweetness_level)
+
+# Convert data to long format for facet plotting
+plot_data <- zoomba %>% 
+  select(sweetness_level, species, where(is.numeric)) %>%
+  pivot_longer(
+    cols = -c(sweetness_level, species),
+    names_to = "feature",
+    values_to = "value"
+  )
+
+# Make the facet scatter plot
+ggplot(plot_data, aes(x = value, y = sweetness_level, color = species)) +
+  geom_point(alpha = 0.6) +
+  facet_wrap(~ feature, scales = "free_x") +
+  theme_minimal() +
+  labs(
+    title = "Sweetness Level Over Other Numeric Features",
+    x = "Feature Value",
+    y = "Sweetness Level"
+  )
+```
+
+As you can see there are strong relationships between weight_g, species and sweatness_level. we can use them to predict the NA values in sweatness_level using a simple linear regression model.
+
+$$
+\text{sweetness_level} = \beta_0 + \beta_1 \cdot \text{price} + \beta_2 \cdot \text{weight} + \beta_3 \cdot \text{species} + \epsilon
+$$
+
+Prediction of sweatness_level NA's:
+```{r, cache=F}
+# Rows where sweetness_level is known
+train_sweet <- zoomba %>% filter(!is.na(sweetness_level))
+
+# Baseline predictive model
+model_sweet <- lm(sweetness_level ~ price + weight_g + species, data = train_sweet)
+
+################
+# Rows with missing sweetness_level
+missing_sweet <- zoomba %>% filter(is.na(sweetness_level))
+
+# Predict using the regression model
+predicted_values <- predict(model_sweet, newdata = missing_sweet)
+
+# Insert predictions back into original data
+zoomba$sweetness_level[is.na(zoomba$sweetness_level)] <- predicted_values
+missing_sweet$sweetness_level <- predicted_values
+```
+lets see the predicted values with the other features.
+```{r, cache=F}
+# Select numeric features except sweetness_level
+numeric_features <- missing_sweet %>% 
+  select(where(is.numeric)) %>% 
+  select(-sweetness_level)
+
+# Convert data to long format for facet plotting
+plot_data <- missing_sweet %>% 
+  select(sweetness_level, species, where(is.numeric)) %>%
+  pivot_longer(
+    cols = -c(sweetness_level, species),
+    names_to = "feature",
+    values_to = "value"
+  )
+
+# Make the facet scatter plot
+ggplot(plot_data, aes(x = value, y = sweetness_level, color = species)) +
+  geom_point(alpha = 0.6) +
+  facet_wrap(~ feature, scales = "free_x") +
+  theme_minimal() +
+  labs(
+    title = "Sweetness Level Over Other Numeric Features",
+    x = "Feature Value",
+    y = "Sweetness Level"
+  )
+################
+```
+Then the final dataset with amputated values of sweatness_level.
+```{r, cache=F}
+# Select numeric features except sweetness_level
+numeric_features <- zoomba %>% 
+  select(where(is.numeric)) %>% 
+  select(-sweetness_level)
+
+# Convert data to long format for facet plotting
+plot_data <- zoomba %>% 
+  select(sweetness_level, species, where(is.numeric)) %>%
+  pivot_longer(
+    cols = -c(sweetness_level, species),
+    names_to = "feature",
+    values_to = "value"
+  )
+
+# Make the facet scatter plot
+ggplot(plot_data, aes(x = value, y = sweetness_level, color = species)) +
+  geom_point(alpha = 0.6) +
+  facet_wrap(~ feature, scales = "free_x") +
+  theme_minimal() +
+  labs(
+    title = "Sweetness Level Over Other Numeric Features",
+    x = "Feature Value",
+    y = "Sweetness Level"
+  )
+```
+###### Outlier Detection and Handling
+
+Lets use box plots with IQR method to detect outliers.
+$$
+x < Q_1 - 1.5 IQR \quad\text{or}\quad x > Q_3 + 1.5 IQR
+$$
+
+```{r, cache=F}
+zoomba <- zoomba %>%
+  mutate(
+    species = as.factor(species),
+    origin  = as.factor(origin)
+  )
+
+num_cols <- zoomba %>%
+  select(where(is.numeric))
+
+# Long format for boxplot + facet + IQR outlier detection
+zoomba_long <- zoomba %>%
+  select(species, all_of(colnames(num_cols))) %>%
+  pivot_longer(
+    cols = -species,
+    names_to  = "feature",
+    values_to = "value"
+  )
+
+ggplot(zoomba_long, aes(x = species, y = value, color = species)) +
+  geom_boxplot(outlier.alpha = 0.5) +
+  facet_wrap(~ feature, scales = "free_y") +
+  labs(title = "Zoomba Features by Species (IQR-based Boxplots)",
+       x = "Species", y = "Value") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+###### Correlation between features
+
+Most fruits are priced by weight, so I expect a high relation between weight and price.
+```{r, cache=F}
+zoomba_extended <- zoomba %>%
+  mutate(price_per_gram = price / weight_g)
+```
+
+Ripeness is a categorical variable but I want to see its correlation also. I will add a feature "ripeness_map" that maps the ripeness values to the median values of price with same ripeness level.
+
+```{r, cache=F}
+ripeness_map <- zoomba_extended %>%
+  group_by(ripeness) %>%
+  summarise(median_price = median(price, na.rm = TRUE))
+zoomba_extended <- zoomba_extended %>%
+  left_join(ripeness_map, by = "ripeness") %>%
+  rename(ripeness_numeric = median_price)
+
+
+num_cols <- zoomba_extended %>%
+  select(where(is.numeric))
+
+cor_matrix <- cor(num_cols, use = "pairwise.complete.obs")
+
+cor_by_species <- zoomba_extended %>%
+  group_by(species) %>%
+  summarise(across(where(is.numeric),
+                   list(mean = mean, sd = sd),
+                   .names = "{.col}_{.fn}"),
+            corr_price_weight = cor(price, weight_g, use="pairwise.complete.obs"),
+            corr_price_sweet  = cor(price, sweetness_level, use="pairwise.complete.obs"),
+            corr_price_ripen  = cor(price, ripeness_numeric, use="pairwise.complete.obs"))
+
+cor_df <- as.data.frame(as.table(cor_matrix))
+ggplot(cor_df, aes(Var1, Var2, fill = Freq)) +
+  geom_tile() +
+  scale_fill_gradient2(low="blue", high="red", mid="white") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r, cache=F}
+ggplot(zoomba_extended, aes(x = species, y = price_per_gram, color = species)) +
+  geom_boxplot(outlier.alpha = 0.6) +
+  labs(
+    title = "Price per Gram Distribution by Species",
+    x = "Species",
+    y = "Price per Gram"
+  ) +
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "none"
+  )
+```
+
+```{r, cache=F}
+zoomba_extended <- zoomba_extended %>%
+  group_by(species) %>%
+  mutate(
+    Q1_ppg   = quantile(price_per_gram, 0.25, na.rm = TRUE),
+    Q3_ppg   = quantile(price_per_gram, 0.75, na.rm = TRUE),
+    IQR_ppg  = Q3_ppg - Q1_ppg,
+    lower_ppg = Q1_ppg - 1.5 * IQR_ppg,
+    upper_ppg = Q3_ppg + 1.5 * IQR_ppg,
+    is_outlier_ppg = price_per_gram < lower_ppg | price_per_gram > upper_ppg
+  ) %>%
+  ungroup()
+
+ppg_outlier_stats <- zoomba_extended %>%
+  group_by(species) %>%
+  summarise(
+    n_total      = n(),
+    n_outliers   = sum(is_outlier_ppg, na.rm = TRUE),
+    pct_outliers = 100 * n_outliers / n_total,
+    .groups = "drop"
+  )
+
+ppg_outlier_stats
+```
+since the outlier values are so small, I will eliminate them from the dataset.
+```{r, cache=F}
+r_data <- zoomba[!zoomba_extended$is_outlier_ppg, ]
+```
+### TASK 2
+
+Develop a model to predict the price of a Zoomba fruit. You can use the models we learned in class
+but not anything else. You are allowed to employ clustering, dependency modelling, decision tree 
+models or SVM. You are not allowed to use any models beyond that, such as random forest or ANN. 
+
+You must store your model as `my_model`, otherwise the next Task will fail and you will lose marks.
+  
+#### Answer
+
+If your work requires the data to be preprocessed (such as feature engineering) before
+training, then you must do all preprocessing in the following function and return the 
+processed data at the end. The returned data should be (and will be) used for training 
+and testing purposes. If you are not changing the data, then leave the following 
+function untouched.
+
+```{r, cache=F}
+```
+
+```{r, cache=F}
+preprocess_data <- function(raw_data)
+{
+  processed <- raw_data %>%
+    select(-fruit_id) %>%
+    mutate(
+      species  = as.factor(species),
+      ripeness = as.factor(ripeness),
+      origin   = as.factor(origin),
+
+      length_cm        = as.numeric(length_cm),
+      radius_cm        = as.numeric(radius_cm),
+      weight_g         = as.numeric(weight_g),
+      seed_count       = as.numeric(seed_count),
+      sweetness_level  = as.numeric(sweetness_level),
+      acidity_level    = as.numeric(acidity_level),
+      skin_thickness   = as.numeric(skin_thickness),
+      days_since_harvest = as.numeric(days_since_harvest),
+
+      # feature engineering
+      volume_cm3    = pi * radius_cm^2 * length_cm,
+      density_g_cm3 = weight_g / volume_cm3
+    )
+
+  # scale numeric features EXCEPT price (target)
+  numeric_cols <- processed %>% select(where(is.numeric)) %>% names()
+  numeric_cols <- setdiff(numeric_cols, "price")
+
+  processed[numeric_cols] <- scale(processed[numeric_cols])
+
+  return(processed)
+}
+```
+
+Below is the area for your actual model development.
+
+```{r, cache=F}
+p_data <- preprocess_data(r_data)
+
+library(rpart)
+library(rpart.plot)
+
+set.seed(1024)  # for reproducibility, same as in lectures
+
+# --- helper metric ---
+rmse <- function(y, yhat) sqrt(mean((y - yhat)^2))
+
+# --- create K folds for CV ---
+K <- 5
+n <- nrow(p_data)
+folds <- sample(rep(1:K, length.out = n))
+
+# --- define grid of hyperparameters to try ---
+param_grid <- expand.grid(
+  minsplit = c(10, 20, 40, 80),
+  cp       = c(0.0005, 0.001, 0.005, 0.01)
+)
+
+cv_results <- param_grid
+cv_results$rmse <- NA_real_
+
+# --- grid search with K-fold CV ---
+for (i in seq_len(nrow(param_grid))) {
+  ms <- param_grid$minsplit[i]
+  cp <- param_grid$cp[i]
+  
+  fold_rmse <- numeric(K)
+  
+  for (k in 1:K) {
+    train_idx <- folds != k
+    valid_idx <- folds == k
+    
+    train_set <- p_data[train_idx, ]
+    valid_set <- p_data[valid_idx, ]
+    
+    model_k <- rpart(
+      price ~ .,
+      data   = train_set,
+      method = "anova",
+      control = rpart.control(
+        minsplit = ms,
+        cp       = cp
+      )
+    )
+    
+    pred_k <- predict(model_k, newdata = valid_set)
+    fold_rmse[k] <- rmse(valid_set$price, pred_k)
+  }
+  
+  cv_results$rmse[i] <- mean(fold_rmse)
+}
+
+cv_results
+```
+
+error is too high. Try svm:
+```{r, cache=F}
+library(e1071)
+
+p_data <- preprocess_data(r_data)
+
+set.seed(42)
+
+# train/validation split
+n <- nrow(p_data)
+train_idx <- sample(1:n, size = floor(0.8 * n))
+train_set <- p_data[train_idx, ]
+valid_set <- p_data[-train_idx, ]
+
+# SVM model with tuned parameters
+svm_model <- svm(
+  price ~ .,
+  data = train_set,
+  kernel = "radial",
+  cost = 5,
+  epsilon = 0.05,
+  gamma = 1/ncol(train_set),
+  scale = FALSE
+)
+
+# validation predictions
+pred_valid <- predict(svm_model, valid_set)
+
+mse <- function(y, yhat) mean((y - yhat)^2)
+
+svm_mse <- mse(valid_set$price, pred_valid)
+
+svm_mse
+
+my_model <- svm_model
+```
+
+
+### TASK 3
+
+You are not allowed to write/change any code for this Task. This task will be executed by the 
+instructor for automatic evaluation. You will **not** be given the `zoomba_test.csv` file at any times. 
+
+#### Answer
+
+```{r, cache=F}
+if (file.exists("zoomba_test.csv"))
+{
+  test_data <- read.csv("zoomba_test.csv")
+  t_data <- preprocess_data(test_data)
+  predictions <- predict(my_model, select(t_data, -price))
+  mean(abs(test_data$price - predictions))
+}
+```

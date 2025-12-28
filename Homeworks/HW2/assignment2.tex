@@ -1,0 +1,799 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{248,248,248}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{#1}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={CMP713 Data Mining},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{CMP713 Data Mining}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{2025-2026 Fall - Assignment II}
+\author{}
+\date{\vspace{-2.5em}}
+
+\begin{document}
+\maketitle
+
+\paragraph{Given 01/12/2025, Due 10/12/2025
+(excluded)}\label{given-01122025-due-10122025-excluded}
+
+\begin{longtable}[]{@{}lllrrrr@{}}
+\toprule\noalign{}
+Name & ID & Points & Task1 & Task2 & Task3 & Total \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Ertuğrul Tiyek & N23238587 & Max & 15 & 10 & 10 & 35 \\
+& & Given & 0 & 0 & 0 & 0 \\
+\end{longtable}
+
+In this assignment you will work on a synthetic dataset related to the
+fictional \emph{Zoomba} fruit. Note that the zoomba fruit is completely
+fictional and does not exist in reality.
+
+Do not change anything in this document, other than
+\texttt{student\_name} and \texttt{student\_id} variables in the above
+chunk, and the Answer sections below. In this assignment, you will
+submit your RMD file at the end. Your solution should assume that the
+raw data is imported from
+\href{zoomba_train.csv}{\texttt{zoomba\_train.csv}} file in the same
+folder as your Rmd file.
+
+Your solution should never install new packages! Only the packages we
+have shown in the course are allowed, and these are already installed on
+my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+\subsubsection{TASK 1}\label{task-1}
+
+Import the data into R. Employ a brief exploratory data analysis to
+understand and preprocess the data. Draw plots when necessary but don't
+overdo it!
+
+You are expected to
+
+\begin{itemize}
+\tightlist
+\item
+  Understand feature distributions
+\item
+  Handle NAs (if any)
+\item
+  Deal with anomalies (if any)
+\end{itemize}
+
+\paragraph{Answer}\label{answer}
+
+Loading Data and Libraries
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{library}\NormalTok{(readr)}
+\FunctionTok{library}\NormalTok{(dplyr)}
+\FunctionTok{library}\NormalTok{(tibble)}
+\FunctionTok{library}\NormalTok{(tidyr)}
+\FunctionTok{library}\NormalTok{(ggplot2)}
+
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# 1. LOAD DATA}
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# "???" marks unknown sweetness\_level and possibly others → treat as NA}
+\NormalTok{zoomba }\OtherTok{\textless{}{-}} \FunctionTok{read\_csv}\NormalTok{(}
+  \StringTok{"zoomba\_train.csv"}\NormalTok{,}
+  \AttributeTok{na =} \StringTok{"???"}
+\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+Feature Distribution
+
+Summarize dataset and see the feature distribution.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# 2. FEATURE DISTRIBUTIONS}
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# Numeric + categorical summaries}
+\FunctionTok{summary}\NormalTok{(zoomba)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    fruit_id           species            length_cm        radius_cm    
+##  Length:1000        Length:1000        Min.   : 4.480   Min.   :1.740  
+##  Class :character   Class :character   1st Qu.: 6.180   1st Qu.:2.850  
+##  Mode  :character   Mode  :character   Median : 6.870   Median :3.550  
+##                                        Mean   : 7.189   Mean   :3.578  
+##                                        3rd Qu.: 8.012   3rd Qu.:4.220  
+##                                        Max.   :12.120   Max.   :6.040  
+##                                                                        
+##     weight_g       seed_count      ripeness         sweetness_level
+##  Min.   : 76.1   Min.   :3.000   Length:1000        Min.   :1.000  
+##  1st Qu.:103.1   1st Qu.:3.000   Class :character   1st Qu.:3.900  
+##  Median :118.3   Median :4.000   Mode  :character   Median :5.500  
+##  Mean   :119.7   Mean   :3.846                      Mean   :5.289  
+##  3rd Qu.:133.7   3rd Qu.:5.000                      3rd Qu.:6.900  
+##  Max.   :184.5   Max.   :5.000                      Max.   :9.000  
+##                                                     NA's   :294    
+##     origin          acidity_level   skin_thickness   days_since_harvest
+##  Length:1000        Min.   :1.570   Min.   :0.0400   Min.   : 1.00     
+##  Class :character   1st Qu.:2.040   1st Qu.:0.1100   1st Qu.: 8.00     
+##  Mode  :character   Median :2.950   Median :0.2000   Median :15.00     
+##                     Mean   :3.303   Mean   :0.2673   Mean   :15.28     
+##                     3rd Qu.:4.112   3rd Qu.:0.4700   3rd Qu.:23.00     
+##                     Max.   :6.760   Max.   :0.6200   Max.   :30.00     
+##                                                                        
+##      price      
+##  Min.   :1.500  
+##  1st Qu.:4.500  
+##  Median :5.500  
+##  Mean   :5.371  
+##  3rd Qu.:6.000  
+##  Max.   :7.500  
+## 
+\end{verbatim}
+
+NA Handling
+
+NAs in the data
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# 3. NA ANALYSIS (COLUMN LEVEL)}
+\CommentTok{\# {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{\# Count NA values in each column}
+\NormalTok{na\_per\_column }\OtherTok{\textless{}{-}} \FunctionTok{sapply}\NormalTok{(zoomba, }\ControlFlowTok{function}\NormalTok{(col) }\FunctionTok{sum}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(col)))}
+\NormalTok{na\_per\_column}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##           fruit_id            species          length_cm          radius_cm 
+##                  0                  0                  0                  0 
+##           weight_g         seed_count           ripeness    sweetness_level 
+##                  0                  0                  0                294 
+##             origin      acidity_level     skin_thickness days_since_harvest 
+##                  0                  0                  0                  0 
+##              price 
+##                  0
+\end{verbatim}
+
+As you can see only sweatness\_level attribute has NA values. But more
+than 25\% of the sweatness level is NA. we need to handle those. Since
+the second task is price prediction, we need to see the correlation
+between price and the other features.
+
+Let's see the correlation between the sweatness\_level and the other
+features.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Select numeric features except sweetness\_level}
+\NormalTok{numeric\_features }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\SpecialCharTok{{-}}\NormalTok{sweetness\_level)}
+
+\CommentTok{\# Convert data to long format for facet plotting}
+\NormalTok{plot\_data }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(sweetness\_level, species, }\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \AttributeTok{cols =} \SpecialCharTok{{-}}\FunctionTok{c}\NormalTok{(sweetness\_level, species),}
+    \AttributeTok{names\_to =} \StringTok{"feature"}\NormalTok{,}
+    \AttributeTok{values\_to =} \StringTok{"value"}
+\NormalTok{  )}
+
+\CommentTok{\# Make the facet scatter plot}
+\FunctionTok{ggplot}\NormalTok{(plot\_data, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ value, }\AttributeTok{y =}\NormalTok{ sweetness\_level, }\AttributeTok{color =}\NormalTok{ species)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{alpha =} \FloatTok{0.6}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ feature, }\AttributeTok{scales =} \StringTok{"free\_x"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Sweetness Level Over Other Numeric Features"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Feature Value"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Sweetness Level"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## Warning: Removed 2352 rows containing missing values or values outside the scale range
+## (`geom_point()`).
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-5-1.pdf}}
+
+As you can see there are strong relationships between weight\_g, species
+and sweatness\_level. we can use them to predict the NA values in
+sweatness\_level using a simple linear regression model.
+
+\[
+\text{sweetness_level} = \beta_0 + \beta_1 \cdot \text{price} + \beta_2 \cdot \text{weight} + \beta_3 \cdot \text{species} + \epsilon
+\]
+
+Prediction of sweatness\_level NA's:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Rows where sweetness\_level is known}
+\NormalTok{train\_sweet }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{filter}\NormalTok{(}\SpecialCharTok{!}\FunctionTok{is.na}\NormalTok{(sweetness\_level))}
+
+\CommentTok{\# Baseline predictive model}
+\NormalTok{model\_sweet }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(sweetness\_level }\SpecialCharTok{\textasciitilde{}}\NormalTok{ price }\SpecialCharTok{+}\NormalTok{ weight\_g }\SpecialCharTok{+}\NormalTok{ species, }\AttributeTok{data =}\NormalTok{ train\_sweet)}
+
+\DocumentationTok{\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#}
+\CommentTok{\# Rows with missing sweetness\_level}
+\NormalTok{missing\_sweet }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{filter}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(sweetness\_level))}
+
+\CommentTok{\# Predict using the regression model}
+\NormalTok{predicted\_values }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(model\_sweet, }\AttributeTok{newdata =}\NormalTok{ missing\_sweet)}
+
+\CommentTok{\# Insert predictions back into original data}
+\NormalTok{zoomba}\SpecialCharTok{$}\NormalTok{sweetness\_level[}\FunctionTok{is.na}\NormalTok{(zoomba}\SpecialCharTok{$}\NormalTok{sweetness\_level)] }\OtherTok{\textless{}{-}}\NormalTok{ predicted\_values}
+\NormalTok{missing\_sweet}\SpecialCharTok{$}\NormalTok{sweetness\_level }\OtherTok{\textless{}{-}}\NormalTok{ predicted\_values}
+\end{Highlighting}
+\end{Shaded}
+
+lets see the predicted values with the other features.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Select numeric features except sweetness\_level}
+\NormalTok{numeric\_features }\OtherTok{\textless{}{-}}\NormalTok{ missing\_sweet }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\SpecialCharTok{{-}}\NormalTok{sweetness\_level)}
+
+\CommentTok{\# Convert data to long format for facet plotting}
+\NormalTok{plot\_data }\OtherTok{\textless{}{-}}\NormalTok{ missing\_sweet }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(sweetness\_level, species, }\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \AttributeTok{cols =} \SpecialCharTok{{-}}\FunctionTok{c}\NormalTok{(sweetness\_level, species),}
+    \AttributeTok{names\_to =} \StringTok{"feature"}\NormalTok{,}
+    \AttributeTok{values\_to =} \StringTok{"value"}
+\NormalTok{  )}
+
+\CommentTok{\# Make the facet scatter plot}
+\FunctionTok{ggplot}\NormalTok{(plot\_data, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ value, }\AttributeTok{y =}\NormalTok{ sweetness\_level, }\AttributeTok{color =}\NormalTok{ species)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{alpha =} \FloatTok{0.6}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ feature, }\AttributeTok{scales =} \StringTok{"free\_x"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Sweetness Level Over Other Numeric Features"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Feature Value"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Sweetness Level"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-7-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DocumentationTok{\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#}
+\end{Highlighting}
+\end{Shaded}
+
+Then the final dataset with amputated values of sweatness\_level.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Select numeric features except sweetness\_level}
+\NormalTok{numeric\_features }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(}\SpecialCharTok{{-}}\NormalTok{sweetness\_level)}
+
+\CommentTok{\# Convert data to long format for facet plotting}
+\NormalTok{plot\_data }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{select}\NormalTok{(sweetness\_level, species, }\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \AttributeTok{cols =} \SpecialCharTok{{-}}\FunctionTok{c}\NormalTok{(sweetness\_level, species),}
+    \AttributeTok{names\_to =} \StringTok{"feature"}\NormalTok{,}
+    \AttributeTok{values\_to =} \StringTok{"value"}
+\NormalTok{  )}
+
+\CommentTok{\# Make the facet scatter plot}
+\FunctionTok{ggplot}\NormalTok{(plot\_data, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ value, }\AttributeTok{y =}\NormalTok{ sweetness\_level, }\AttributeTok{color =}\NormalTok{ species)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{alpha =} \FloatTok{0.6}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ feature, }\AttributeTok{scales =} \StringTok{"free\_x"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Sweetness Level Over Other Numeric Features"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Feature Value"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Sweetness Level"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-8-1.pdf}}
+\#\#\#\#\#\# Outlier Detection and Handling
+
+Lets use box plots with IQR method to detect outliers. \[
+x < Q_1 - 1.5 IQR \quad\text{or}\quad x > Q_3 + 1.5 IQR
+\]
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{zoomba }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \AttributeTok{species =} \FunctionTok{as.factor}\NormalTok{(species),}
+    \AttributeTok{origin  =} \FunctionTok{as.factor}\NormalTok{(origin)}
+\NormalTok{  )}
+
+\NormalTok{num\_cols }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric))}
+
+\CommentTok{\# Long format for boxplot + facet + IQR outlier detection}
+\NormalTok{zoomba\_long }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(species, }\FunctionTok{all\_of}\NormalTok{(}\FunctionTok{colnames}\NormalTok{(num\_cols))) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \AttributeTok{cols =} \SpecialCharTok{{-}}\NormalTok{species,}
+    \AttributeTok{names\_to  =} \StringTok{"feature"}\NormalTok{,}
+    \AttributeTok{values\_to =} \StringTok{"value"}
+\NormalTok{  )}
+
+\FunctionTok{ggplot}\NormalTok{(zoomba\_long, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ species, }\AttributeTok{y =}\NormalTok{ value, }\AttributeTok{color =}\NormalTok{ species)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{outlier.alpha =} \FloatTok{0.5}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ feature, }\AttributeTok{scales =} \StringTok{"free\_y"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Zoomba Features by Species (IQR{-}based Boxplots)"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Species"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Value"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_bw}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}\AttributeTok{axis.text.x =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{angle =} \DecValTok{45}\NormalTok{, }\AttributeTok{hjust =} \DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-9-1.pdf}}
+
+Correlation between features
+
+Most fruits are priced by weight, so I expect a high relation between
+weight and price.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{zoomba\_extended }\OtherTok{\textless{}{-}}\NormalTok{ zoomba }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}\AttributeTok{price\_per\_gram =}\NormalTok{ price }\SpecialCharTok{/}\NormalTok{ weight\_g)}
+\end{Highlighting}
+\end{Shaded}
+
+Ripeness is a categorical variable but I want to see its correlation
+also. I will add a feature ``ripeness\_map'' that maps the ripeness
+values to the median values of price with same ripeness level.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ripeness\_map }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(ripeness) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}\AttributeTok{median\_price =} \FunctionTok{median}\NormalTok{(price, }\AttributeTok{na.rm =} \ConstantTok{TRUE}\NormalTok{))}
+\NormalTok{zoomba\_extended }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{left\_join}\NormalTok{(ripeness\_map, }\AttributeTok{by =} \StringTok{"ripeness"}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rename}\NormalTok{(}\AttributeTok{ripeness\_numeric =}\NormalTok{ median\_price)}
+
+
+\NormalTok{num\_cols }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric))}
+
+\NormalTok{cor\_matrix }\OtherTok{\textless{}{-}} \FunctionTok{cor}\NormalTok{(num\_cols, }\AttributeTok{use =} \StringTok{"pairwise.complete.obs"}\NormalTok{)}
+
+\NormalTok{cor\_by\_species }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(species) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}\FunctionTok{across}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric),}
+                   \FunctionTok{list}\NormalTok{(}\AttributeTok{mean =}\NormalTok{ mean, }\AttributeTok{sd =}\NormalTok{ sd),}
+                   \AttributeTok{.names =} \StringTok{"\{.col\}\_\{.fn\}"}\NormalTok{),}
+            \AttributeTok{corr\_price\_weight =} \FunctionTok{cor}\NormalTok{(price, weight\_g, }\AttributeTok{use=}\StringTok{"pairwise.complete.obs"}\NormalTok{),}
+            \AttributeTok{corr\_price\_sweet  =} \FunctionTok{cor}\NormalTok{(price, sweetness\_level, }\AttributeTok{use=}\StringTok{"pairwise.complete.obs"}\NormalTok{),}
+            \AttributeTok{corr\_price\_ripen  =} \FunctionTok{cor}\NormalTok{(price, ripeness\_numeric, }\AttributeTok{use=}\StringTok{"pairwise.complete.obs"}\NormalTok{))}
+
+\NormalTok{cor\_df }\OtherTok{\textless{}{-}} \FunctionTok{as.data.frame}\NormalTok{(}\FunctionTok{as.table}\NormalTok{(cor\_matrix))}
+\FunctionTok{ggplot}\NormalTok{(cor\_df, }\FunctionTok{aes}\NormalTok{(Var1, Var2, }\AttributeTok{fill =}\NormalTok{ Freq)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_tile}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_gradient2}\NormalTok{(}\AttributeTok{low=}\StringTok{"blue"}\NormalTok{, }\AttributeTok{high=}\StringTok{"red"}\NormalTok{, }\AttributeTok{mid=}\StringTok{"white"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}\AttributeTok{axis.text.x =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{angle =} \DecValTok{45}\NormalTok{, }\AttributeTok{hjust =} \DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-11-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(zoomba\_extended, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ species, }\AttributeTok{y =}\NormalTok{ price\_per\_gram, }\AttributeTok{color =}\NormalTok{ species)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{outlier.alpha =} \FloatTok{0.6}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Price per Gram Distribution by Species"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Species"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Price per Gram"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{theme\_bw}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}
+    \AttributeTok{axis.text.x =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{angle =} \DecValTok{45}\NormalTok{, }\AttributeTok{hjust =} \DecValTok{1}\NormalTok{),}
+    \AttributeTok{legend.position =} \StringTok{"none"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{assignment2_files/figure-latex/unnamed-chunk-12-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{zoomba\_extended }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(species) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \AttributeTok{Q1\_ppg   =} \FunctionTok{quantile}\NormalTok{(price\_per\_gram, }\FloatTok{0.25}\NormalTok{, }\AttributeTok{na.rm =} \ConstantTok{TRUE}\NormalTok{),}
+    \AttributeTok{Q3\_ppg   =} \FunctionTok{quantile}\NormalTok{(price\_per\_gram, }\FloatTok{0.75}\NormalTok{, }\AttributeTok{na.rm =} \ConstantTok{TRUE}\NormalTok{),}
+    \AttributeTok{IQR\_ppg  =}\NormalTok{ Q3\_ppg }\SpecialCharTok{{-}}\NormalTok{ Q1\_ppg,}
+    \AttributeTok{lower\_ppg =}\NormalTok{ Q1\_ppg }\SpecialCharTok{{-}} \FloatTok{1.5} \SpecialCharTok{*}\NormalTok{ IQR\_ppg,}
+    \AttributeTok{upper\_ppg =}\NormalTok{ Q3\_ppg }\SpecialCharTok{+} \FloatTok{1.5} \SpecialCharTok{*}\NormalTok{ IQR\_ppg,}
+    \AttributeTok{is\_outlier\_ppg =}\NormalTok{ price\_per\_gram }\SpecialCharTok{\textless{}}\NormalTok{ lower\_ppg }\SpecialCharTok{|}\NormalTok{ price\_per\_gram }\SpecialCharTok{\textgreater{}}\NormalTok{ upper\_ppg}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ungroup}\NormalTok{()}
+
+\NormalTok{ppg\_outlier\_stats }\OtherTok{\textless{}{-}}\NormalTok{ zoomba\_extended }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(species) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}
+    \AttributeTok{n\_total      =} \FunctionTok{n}\NormalTok{(),}
+    \AttributeTok{n\_outliers   =} \FunctionTok{sum}\NormalTok{(is\_outlier\_ppg, }\AttributeTok{na.rm =} \ConstantTok{TRUE}\NormalTok{),}
+    \AttributeTok{pct\_outliers =} \DecValTok{100} \SpecialCharTok{*}\NormalTok{ n\_outliers }\SpecialCharTok{/}\NormalTok{ n\_total,}
+    \AttributeTok{.groups =} \StringTok{"drop"}
+\NormalTok{  )}
+
+\NormalTok{ppg\_outlier\_stats}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## # A tibble: 3 x 4
+##   species n_total n_outliers pct_outliers
+##   <fct>     <int>      <int>        <dbl>
+## 1 Fati        347          2        0.576
+## 2 Longi       281          0        0    
+## 3 Sferi       372          7        1.88
+\end{verbatim}
+
+since the outlier values are so small, I will eliminate them from the
+dataset.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{r\_data }\OtherTok{\textless{}{-}}\NormalTok{ zoomba[}\SpecialCharTok{!}\NormalTok{zoomba\_extended}\SpecialCharTok{$}\NormalTok{is\_outlier\_ppg, ]}
+\end{Highlighting}
+\end{Shaded}
+
+\subsubsection{TASK 2}\label{task-2}
+
+Develop a model to predict the price of a Zoomba fruit. You can use the
+models we learned in class but not anything else. You are allowed to
+employ clustering, dependency modelling, decision tree models or SVM.
+You are not allowed to use any models beyond that, such as random forest
+or ANN.
+
+You must store your model as \texttt{my\_model}, otherwise the next Task
+will fail and you will lose marks.
+
+\paragraph{Answer}\label{answer-1}
+
+If your work requires the data to be preprocessed (such as feature
+engineering) before training, then you must do all preprocessing in the
+following function and return the processed data at the end. The
+returned data should be (and will be) used for training and testing
+purposes. If you are not changing the data, then leave the following
+function untouched.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{preprocess\_data }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(raw\_data)}
+\NormalTok{\{}
+\NormalTok{  processed }\OtherTok{\textless{}{-}}\NormalTok{ raw\_data }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{select}\NormalTok{(}\SpecialCharTok{{-}}\NormalTok{fruit\_id) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{mutate}\NormalTok{(}
+      \AttributeTok{species  =} \FunctionTok{as.factor}\NormalTok{(species),}
+      \AttributeTok{ripeness =} \FunctionTok{as.factor}\NormalTok{(ripeness),}
+      \AttributeTok{origin   =} \FunctionTok{as.factor}\NormalTok{(origin),}
+
+      \AttributeTok{length\_cm        =} \FunctionTok{as.numeric}\NormalTok{(length\_cm),}
+      \AttributeTok{radius\_cm        =} \FunctionTok{as.numeric}\NormalTok{(radius\_cm),}
+      \AttributeTok{weight\_g         =} \FunctionTok{as.numeric}\NormalTok{(weight\_g),}
+      \AttributeTok{seed\_count       =} \FunctionTok{as.numeric}\NormalTok{(seed\_count),}
+      \AttributeTok{sweetness\_level  =} \FunctionTok{as.numeric}\NormalTok{(sweetness\_level),}
+      \AttributeTok{acidity\_level    =} \FunctionTok{as.numeric}\NormalTok{(acidity\_level),}
+      \AttributeTok{skin\_thickness   =} \FunctionTok{as.numeric}\NormalTok{(skin\_thickness),}
+      \AttributeTok{days\_since\_harvest =} \FunctionTok{as.numeric}\NormalTok{(days\_since\_harvest),}
+
+      \CommentTok{\# feature engineering}
+      \AttributeTok{volume\_cm3    =}\NormalTok{ pi }\SpecialCharTok{*}\NormalTok{ radius\_cm}\SpecialCharTok{\^{}}\DecValTok{2} \SpecialCharTok{*}\NormalTok{ length\_cm,}
+      \AttributeTok{density\_g\_cm3 =}\NormalTok{ weight\_g }\SpecialCharTok{/}\NormalTok{ volume\_cm3}
+\NormalTok{    )}
+
+  \CommentTok{\# scale numeric features EXCEPT price (target)}
+\NormalTok{  numeric\_cols }\OtherTok{\textless{}{-}}\NormalTok{ processed }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{select}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.numeric)) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{names}\NormalTok{()}
+\NormalTok{  numeric\_cols }\OtherTok{\textless{}{-}} \FunctionTok{setdiff}\NormalTok{(numeric\_cols, }\StringTok{"price"}\NormalTok{)}
+
+\NormalTok{  processed[numeric\_cols] }\OtherTok{\textless{}{-}} \FunctionTok{scale}\NormalTok{(processed[numeric\_cols])}
+
+  \FunctionTok{return}\NormalTok{(processed)}
+\NormalTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+Below is the area for your actual model development.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{p\_data }\OtherTok{\textless{}{-}} \FunctionTok{preprocess\_data}\NormalTok{(r\_data)}
+
+\FunctionTok{library}\NormalTok{(rpart)}
+\FunctionTok{library}\NormalTok{(rpart.plot)}
+
+\FunctionTok{set.seed}\NormalTok{(}\DecValTok{1024}\NormalTok{)  }\CommentTok{\# for reproducibility, same as in lectures}
+
+\CommentTok{\# {-}{-}{-} helper metric {-}{-}{-}}
+\NormalTok{rmse }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(y, yhat) }\FunctionTok{sqrt}\NormalTok{(}\FunctionTok{mean}\NormalTok{((y }\SpecialCharTok{{-}}\NormalTok{ yhat)}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{))}
+
+\CommentTok{\# {-}{-}{-} create K folds for CV {-}{-}{-}}
+\NormalTok{K }\OtherTok{\textless{}{-}} \DecValTok{5}
+\NormalTok{n }\OtherTok{\textless{}{-}} \FunctionTok{nrow}\NormalTok{(p\_data)}
+\NormalTok{folds }\OtherTok{\textless{}{-}} \FunctionTok{sample}\NormalTok{(}\FunctionTok{rep}\NormalTok{(}\DecValTok{1}\SpecialCharTok{:}\NormalTok{K, }\AttributeTok{length.out =}\NormalTok{ n))}
+
+\CommentTok{\# {-}{-}{-} define grid of hyperparameters to try {-}{-}{-}}
+\NormalTok{param\_grid }\OtherTok{\textless{}{-}} \FunctionTok{expand.grid}\NormalTok{(}
+  \AttributeTok{minsplit =} \FunctionTok{c}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{20}\NormalTok{, }\DecValTok{40}\NormalTok{, }\DecValTok{80}\NormalTok{),}
+  \AttributeTok{cp       =} \FunctionTok{c}\NormalTok{(}\FloatTok{0.0005}\NormalTok{, }\FloatTok{0.001}\NormalTok{, }\FloatTok{0.005}\NormalTok{, }\FloatTok{0.01}\NormalTok{)}
+\NormalTok{)}
+
+\NormalTok{cv\_results }\OtherTok{\textless{}{-}}\NormalTok{ param\_grid}
+\NormalTok{cv\_results}\SpecialCharTok{$}\NormalTok{rmse }\OtherTok{\textless{}{-}} \ConstantTok{NA\_real\_}
+
+\CommentTok{\# {-}{-}{-} grid search with K{-}fold CV {-}{-}{-}}
+\ControlFlowTok{for}\NormalTok{ (i }\ControlFlowTok{in} \FunctionTok{seq\_len}\NormalTok{(}\FunctionTok{nrow}\NormalTok{(param\_grid))) \{}
+\NormalTok{  ms }\OtherTok{\textless{}{-}}\NormalTok{ param\_grid}\SpecialCharTok{$}\NormalTok{minsplit[i]}
+\NormalTok{  cp }\OtherTok{\textless{}{-}}\NormalTok{ param\_grid}\SpecialCharTok{$}\NormalTok{cp[i]}
+  
+\NormalTok{  fold\_rmse }\OtherTok{\textless{}{-}} \FunctionTok{numeric}\NormalTok{(K)}
+  
+  \ControlFlowTok{for}\NormalTok{ (k }\ControlFlowTok{in} \DecValTok{1}\SpecialCharTok{:}\NormalTok{K) \{}
+\NormalTok{    train\_idx }\OtherTok{\textless{}{-}}\NormalTok{ folds }\SpecialCharTok{!=}\NormalTok{ k}
+\NormalTok{    valid\_idx }\OtherTok{\textless{}{-}}\NormalTok{ folds }\SpecialCharTok{==}\NormalTok{ k}
+    
+\NormalTok{    train\_set }\OtherTok{\textless{}{-}}\NormalTok{ p\_data[train\_idx, ]}
+\NormalTok{    valid\_set }\OtherTok{\textless{}{-}}\NormalTok{ p\_data[valid\_idx, ]}
+    
+\NormalTok{    model\_k }\OtherTok{\textless{}{-}} \FunctionTok{rpart}\NormalTok{(}
+\NormalTok{      price }\SpecialCharTok{\textasciitilde{}}\NormalTok{ .,}
+      \AttributeTok{data   =}\NormalTok{ train\_set,}
+      \AttributeTok{method =} \StringTok{"anova"}\NormalTok{,}
+      \AttributeTok{control =} \FunctionTok{rpart.control}\NormalTok{(}
+        \AttributeTok{minsplit =}\NormalTok{ ms,}
+        \AttributeTok{cp       =}\NormalTok{ cp}
+\NormalTok{      )}
+\NormalTok{    )}
+    
+\NormalTok{    pred\_k }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(model\_k, }\AttributeTok{newdata =}\NormalTok{ valid\_set)}
+\NormalTok{    fold\_rmse[k] }\OtherTok{\textless{}{-}} \FunctionTok{rmse}\NormalTok{(valid\_set}\SpecialCharTok{$}\NormalTok{price, pred\_k)}
+\NormalTok{  \}}
+  
+\NormalTok{  cv\_results}\SpecialCharTok{$}\NormalTok{rmse[i] }\OtherTok{\textless{}{-}} \FunctionTok{mean}\NormalTok{(fold\_rmse)}
+\NormalTok{\}}
+
+\NormalTok{cv\_results}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    minsplit    cp      rmse
+## 1        10 5e-04 0.3009916
+## 2        20 5e-04 0.3153235
+## 3        40 5e-04 0.3729981
+## 4        80 5e-04 0.4779031
+## 5        10 1e-03 0.3101491
+## 6        20 1e-03 0.3201568
+## 7        40 1e-03 0.3752977
+## 8        80 1e-03 0.4779031
+## 9        10 5e-03 0.3457563
+## 10       20 5e-03 0.3514789
+## 11       40 5e-03 0.3908819
+## 12       80 5e-03 0.4904575
+## 13       10 1e-02 0.4620860
+## 14       20 1e-02 0.4620860
+## 15       40 1e-02 0.4809248
+## 16       80 1e-02 0.5132265
+\end{verbatim}
+
+error is too high. Try svm:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{library}\NormalTok{(e1071)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+## Attaching package: 'e1071'
+\end{verbatim}
+
+\begin{verbatim}
+## The following object is masked from 'package:ggplot2':
+## 
+##     element
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{p\_data }\OtherTok{\textless{}{-}} \FunctionTok{preprocess\_data}\NormalTok{(r\_data)}
+
+\FunctionTok{set.seed}\NormalTok{(}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# train/validation split}
+\NormalTok{n }\OtherTok{\textless{}{-}} \FunctionTok{nrow}\NormalTok{(p\_data)}
+\NormalTok{train\_idx }\OtherTok{\textless{}{-}} \FunctionTok{sample}\NormalTok{(}\DecValTok{1}\SpecialCharTok{:}\NormalTok{n, }\AttributeTok{size =} \FunctionTok{floor}\NormalTok{(}\FloatTok{0.8} \SpecialCharTok{*}\NormalTok{ n))}
+\NormalTok{train\_set }\OtherTok{\textless{}{-}}\NormalTok{ p\_data[train\_idx, ]}
+\NormalTok{valid\_set }\OtherTok{\textless{}{-}}\NormalTok{ p\_data[}\SpecialCharTok{{-}}\NormalTok{train\_idx, ]}
+
+\CommentTok{\# SVM model with tuned parameters}
+\NormalTok{svm\_model }\OtherTok{\textless{}{-}} \FunctionTok{svm}\NormalTok{(}
+\NormalTok{  price }\SpecialCharTok{\textasciitilde{}}\NormalTok{ .,}
+  \AttributeTok{data =}\NormalTok{ train\_set,}
+  \AttributeTok{kernel =} \StringTok{"radial"}\NormalTok{,}
+  \AttributeTok{cost =} \DecValTok{5}\NormalTok{,}
+  \AttributeTok{epsilon =} \FloatTok{0.05}\NormalTok{,}
+  \AttributeTok{gamma =} \DecValTok{1}\SpecialCharTok{/}\FunctionTok{ncol}\NormalTok{(train\_set),}
+  \AttributeTok{scale =} \ConstantTok{FALSE}
+\NormalTok{)}
+
+\CommentTok{\# validation predictions}
+\NormalTok{pred\_valid }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(svm\_model, valid\_set)}
+
+\NormalTok{mse }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(y, yhat) }\FunctionTok{mean}\NormalTok{((y }\SpecialCharTok{{-}}\NormalTok{ yhat)}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{)}
+
+\NormalTok{svm\_mse }\OtherTok{\textless{}{-}} \FunctionTok{mse}\NormalTok{(valid\_set}\SpecialCharTok{$}\NormalTok{price, pred\_valid)}
+
+\NormalTok{svm\_mse}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.1959597
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{my\_model }\OtherTok{\textless{}{-}}\NormalTok{ svm\_model}
+\end{Highlighting}
+\end{Shaded}
+
+\subsubsection{TASK 3}\label{task-3}
+
+You are not allowed to write/change any code for this Task. This task
+will be executed by the instructor for automatic evaluation. You will
+\textbf{not} be given the \texttt{zoomba\_test.csv} file at any times.
+
+\paragraph{Answer}\label{answer-2}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ControlFlowTok{if}\NormalTok{ (}\FunctionTok{file.exists}\NormalTok{(}\StringTok{"zoomba\_test.csv"}\NormalTok{))}
+\NormalTok{\{}
+\NormalTok{  test\_data }\OtherTok{\textless{}{-}} \FunctionTok{read.csv}\NormalTok{(}\StringTok{"zoomba\_test.csv"}\NormalTok{)}
+\NormalTok{  t\_data }\OtherTok{\textless{}{-}} \FunctionTok{preprocess\_data}\NormalTok{(test\_data)}
+\NormalTok{  predictions }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(my\_model, }\FunctionTok{select}\NormalTok{(t\_data, }\SpecialCharTok{{-}}\NormalTok{price))}
+  \FunctionTok{mean}\NormalTok{(}\FunctionTok{abs}\NormalTok{(test\_data}\SpecialCharTok{$}\NormalTok{price }\SpecialCharTok{{-}}\NormalTok{ predictions))}
+\NormalTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+
+\end{document}

@@ -1,0 +1,300 @@
+---
+output:
+  html_document: default
+---
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+
+# CMP713 Data Mining
+## 2025-2026 Fall - Final Assignment
+## Given 22/12/2025, Due 31/12/2025 (excluded)
+
+
+
+```{r, echo=F}
+library(knitr)
+student_name = "Elifnur Acar Metintaş"
+student_id   = "N25124580"
+grades       = c(10,10,20)
+given        = c(0,0,0)
+
+head_matter <- data.frame(Name  = c(student_name, ""),
+                          ID    = c(student_id, ""),
+                          Points= c("Max", "Given"),
+                          Task1 = c(grades[1], given[1]),
+                          Task2 = c(grades[2], given[2]),
+                          Task3 = c(grades[3], given[3]),
+                          Total = c(sum(grades), sum(given)))
+kable(head_matter)
+```
+
+In this assignment you will work on a synthetic dataset about criminal events recorded in a fictional town. In this dataset you will find a row for each crime scene, reporting the following information:
+
+- `x` : the x-coordinate of the crime scene
+- `y` : the y-coordinate of the crime scene
+- `crime_date` : the date the event was recorded
+- `crime_type` : the type of the crime, one of "shooting", "robbery" or "assault"
+- `subtype` : the sub-type of the event, depends on the type of the event.
+  - shooting : may have a sub-type of "injury" or "death"
+  - robbery : always have "worth" depicting the amount of money robbed
+  - assault : may be of "verbal" or "physical"
+- `value` : a number associated with the subtype. For a shooting it is the number of people injured or killed, for a robbery it is the amount of stolen money, and for assault it is the amount of people involved.
+- `criminal_level` : a number associated to the seriousness of this crime event. Higher the number, more critical the event.
+
+
+
+Do not change anything in this document, other than `student_name` and `student_id` variables in the above chunk, and the Answer sections below. In this assignment, you will submit your Rmd file at the end. Your solution should assume that the raw data is imported from [`crime_dataset.csv`](crime_dataset.csv) file in the same folder as your Rmd file. 
+
+Your solution should never install new packages! Only the packages we have shown in the course are allowed, and these are already installed on my computer. So, do not try to reinstall them (please!).
+
+Good luck!
+
+
+
+### TASK 1
+
+Analyze the relation between location and crime amount. Can you develop a model to determine *crime hubs* where crime seems to be concentrated around? How many hubs appear to exist? Draw a plot where you show each crime event as a dot and each crime hub as a circle (check `ggforce`). You should compute the centers and the radii of the circles such that they have minimum intersection but have maximum point coverage (no need to be optimal, just do your best and properly justify your choice). Note that these circles may overlap or some points may belong to more than one circle or no circles at all. Each point still belongs to exactly one hub, but the circles corresponding to the hubs may fail to perfectly depict this. Your job is to make sure the circles look as good as possible. 
+
+In this question's answer you can use the package `ggforce`, although it was not covered in class.
+
+#### Answer
+```{r, cache=F}
+library(tidyverse)
+library(ggforce)
+library(dbscan)
+library(ggplot2)
+library(cluster)
+library(lubridate)
+library(ggplot2)
+
+data <- read.csv("crime_dataset.csv")
+
+str(data)
+summary(data)
+head(data)
+
+# Scale X,Y corrdinates for DBSCAN
+Scaled_X_Y <- scale(data[, c("x", "y")])
+
+k_values = 2:6
+nstart_values <- c(10, 20, 50)
+
+for (k in k_values) {
+  for (n in nstart_values) {
+    
+    set.seed(123)
+    km <- kmeans(Scaled_X_Y, centers = k, nstart = n)
+    
+    # Calculate Silhouette
+    sil <- silhouette(km$cluster, dist(Scaled_X_Y))
+    avg_sil <- mean(sil[, 3] )
+    
+    centers <- km$centers[km$cluster, ]
+    l1_score <- sum(abs(Scaled_X_Y - centers))
+    
+    cat("Deneme -> k:", k, " | nstart:", n, " | Sil:", avg_sil, " | L1 Score:", l1_score, "\n")
+    
+  }
+}
+
+km <- kmeans(Scaled_X_Y, centers = 4, nstart = 50)
+
+data$hub_id <- km$cluster
+
+table(data$hub_id)
+
+```
+
+
+- Silhouette Width and L1 Score (Total Absolute Error) are used to determine hyperparameters. I choose k = 4 for a balance model visual clarity of hub circles.
+
+
+```{r, cache=F}
+#Computation of Hub Centers and Radius
+
+# Group 3 hubs
+grouped_hubs <- group_by(data, hub_id)
+
+hubs_final <- grouped_hubs %>%
+  summarise(
+    cx = mean(x),
+    cy = mean(y),
+    # Get radiues with quantile + shrink
+    radius = quantile(sqrt((x - mean(x))^2 + (y - mean(y))^2), 0.90) * 0.93
+  )
+
+
+ggplot(data, aes(x, y)) +
+  geom_point( aes(color = factor(hub_id)), alpha = 0.6, size = 1.2) +
+  ggforce::geom_circle(data = hubs_final, aes( x0 = cx, y0 = cy, r = radius,
+                                               color = factor(hub_id), fill  = factor(hub_id)),
+                                              inherit.aes = FALSE,
+                                              alpha = 0.15,
+                                              linewidth = 0.8 ) +
+  geom_point( data = hubs_final, aes(cx, cy, color = factor(hub_id)), inherit.aes = FALSE, size = 2.5 ) +
+  coord_equal() + theme_minimal() +
+  labs( title = "Crime Hubs", x = "X Coordinate",  y = "Y Coordinate", color = "Hub ID", fill  = "Hub ID" ) +
+  scale_color_brewer(palette = "Set1") +
+  scale_fill_brewer(palette = "Set1")
+
+```
+
+
+
+### TASK 2
+
+Analyze the relation between the month of the crime and the criminal level of the events. Is there a significant relation? Explain and justify.
+  
+#### Answer
+```{r, cache=F}
+
+data$crime_date <- ymd(data$crime_date)
+
+data$month <- month(data$crime_date)
+
+data$month <- factor(data$month, levels = 1:12)
+
+ggplot(data, aes( x= month, y = criminal_level)) +
+  geom_boxplot(fill = "pink") +
+  labs(
+    title = "Criminal Level by Month",
+    x = "Month",
+    y = "Criminal Level"
+  )
+
+freq_table <- table(data$month, data$criminal_level)
+freq_table
+
+summary_month <- data %>%
+  group_by(month) %>%
+  summarise(
+    Crime_count = n(),
+    min_level = min(criminal_level),
+    max_level = max(criminal_level),
+    mean_level = mean(criminal_level),
+    median_level = median(criminal_level),
+    variance_level = var(criminal_level)
+  )
+
+summary_month
+```
+
+- Yes, there is a relationship between month and criminal level. Although low-level crimes are common (according to median values and high counts at lower criminal levels in Freq_table), some months show higher average crime levels and more variation. High-severity crimes are rare but have a strong impact on variance. For instance, November has the highest variance, which means there are some high-severity crimes. August show more stable(lower variance) crime severity. Results shows that crime severity is influenced by seasonal effects.
+
+
+### TASK 3
+
+In this task you have to combine your knowledge from Task 1 and Task 2. You are the chief of the police force. You have to plan your task force and for this you must make a requirement analysis. 
+
+- First create a distribution of crime with respect to time and the hubs you have earlier determined. You must know how many shootings, robberies and assaults have occured in each hub in each month. Properly visualize this information. 
+
+- Each assault is worth 2 mandays. Each robbery is worth 5 mandays. Each shooting is worth 9 mandays of work. A *manday* is what one police officer can handle in one day. Compute the maximum officer requirement for each hub, such that each event is properly handled in each month, no event is left unsolved and no extra police officer is used (with respect to the busiest month). Note that 1 officer is worth 30 manday each month. You can assume all crime happens on day 1 of each month. 
+
+#### Answer
+
+```{r, cache=F}
+
+#Get count of shooting / robbery / assault in each month
+crime_dist <- data %>%
+  group_by(hub_id, month, crime_type) %>%
+  summarise(count = n())
+
+for(id in 1:4)
+{
+  p <- ggplot(subset(crime_dist, hub_id == id),
+         aes(x = month, y = count, fill = crime_type)) +
+    geom_bar(stat = "identity", position = "dodge") +
+    labs(
+      title = paste("Hub", id, " Crime Counts"),
+      x = "Month",
+      y = "Number of Crimes",
+      fill = "Crime Type"
+    )
+  
+  print(p)
+}
+
+
+
+# Manday results
+monthly_mandays <- numeric(12)
+max_of_mandays <- numeric(4)
+
+for(i in 1:4)
+{
+    hub_data <- crime_dist[crime_dist$hub_id == i, ]
+    
+    for (m in 1:12) {
+      
+      assaults  <- sum(hub_data$count[hub_data$month ==m & hub_data$crime_type == "assault"])
+      robberies <- sum(hub_data$count[hub_data$month ==m & hub_data$crime_type == "robbery"])
+      shootings <- sum(hub_data$count[hub_data$month ==m & hub_data$crime_type == "shooting"])
+    
+      # Total manday 
+      monthly_mandays[m] <- 2*assaults + 5*robberies + 9*shootings
+      
+    }
+    
+    cat("\n\nHub", i, " -> monthly manday requirement is", monthly_mandays)
+
+    max_of_mandays[i] <- max(monthly_mandays)
+    
+    cat("\nHub", i, " -> Maximum manday is ", max_of_mandays[i])
+    
+    officer_count <- ceiling(max_of_mandays[i] / 30)
+  
+   cat("\n For Hub", i, " ", officer_count, " officer is required for solving crime and not waste any officer work")
+
+    
+}
+
+
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,79 @@
+---
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{=html}
+<style>
+    h1, h2{
+        text-align: center;
+    }
+
+    h1{
+        text-align: center;
+        font-size: 3em;
+        font-weight: bold;
+    }
+
+    h3{
+        font-weight: bold;
+        background-color: rgb(230, 230, 230);
+        padding-left: 20px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-top: 50px;
+    }
+
+    table{
+        width: 100%;
+    }
+    
+    h4{
+        display: block;
+        width: 100%;
+        padding-right: 20px;
+        text-align: right;
+        font-weight: bold;
+        background-color: rgb(240,240,240);
+    }
+
+</style>
+```
+
+```{r, cache=T}
+# --- Load required packages ---
+library(readxl)
+library(tibble)
+library(dplyr)
+
+# --- Read dataset ---
+drybean <- read_excel("Dry_Bean_Dataset.xlsx")
+
+# --- Convert to tibble (clean printing) ---
+drybean <- as_tibble(drybean)
+
+# --- Check dimensions ---
+cat("Number of rows:", nrow(drybean), "\n")
+cat("Number of columns:", ncol(drybean), "\n")
+```
+
+```{r, cache=T}
+# --- Boxplots for each feature, faceted by Class ---
+feat_cols <- names(drybean)[1:(ncol(drybean) - 1)]
+feat_cols <- feat_cols[sapply(drybean[feat_cols], is.numeric)]
+
+for (col in feat_cols) {
+  y <- drybean[[col]]
+
+  p <- ggplot(drybean, aes(x = Class, y = .data[[col]], fill = Class)) +
+    geom_boxplot(outlier.alpha = 0.3, show.legend = FALSE) +
+    facet_wrap(~ Class, scales = "free_x") +
+    labs(title = paste("Boxplot of", col, "by Class"),
+         x = "Bean Class", y = col) +
+    theme(axis.text.x = element_blank(),
+          axis.ticks.x = element_blank())
+
+  print(p)
+}
+```
